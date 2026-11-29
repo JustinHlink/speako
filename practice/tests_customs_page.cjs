@@ -57,6 +57,11 @@ async function loadPage(attempt, mapMode = 'network') {
         return {ok:true,json:async()=>({lessons:[]})};
       }
       if (url === '/api/reply/') return {ok:true,json:async()=>({attempt:{...attempt,pending:null,turns:[...attempt.turns,{learner:'Yes please.',reply:'Here is your water.',correction:null}]}})};
+      if (url === '/api/lesson-help/') {
+        const {action, turn_number} = JSON.parse(options.body);
+        assert.equal(turn_number, 2);
+        return {ok:true,json:async()=>({text:action === 'hint' ? 'Yes, please.' : '¿Quieres té caliente?'})};
+      }
       return {ok:true,json:async()=>status};
     },
   });
@@ -77,5 +82,17 @@ async function loadPage(attempt, mapMode = 'network') {
  assert.equal(page.elements.messages.children[0].children[0].textContent,'OFFICER');
  assert.equal(page.elements['lesson-title'].textContent,'Passing Customs');
  assert.equal(page.elements.record.disabled,false);
+ assert.equal(page.elements.hint.disabled,false);
+ assert.equal(page.elements.translate.disabled,false);
+ await page.elements.hint.onclick();
+ assert.equal(page.elements['lesson-hint'].textContent, 'Try saying: Yes, please.');
+ page.elements['translation-language'].value = 'Spanish';
+ await page.elements.translate.onclick();
+ assert.equal(page.elements.messages.children.at(-1).children.at(-1).textContent, 'Spanish: ¿Quieres té caliente?');
+ assert.equal(page.session().turns.length, 2);
+ assert.equal(page.elements.record.disabled,false);
+ const unstarted = await loadPage(null, 'ok');
+ assert.equal(unstarted.elements.hint.disabled,true);
+ assert.equal(unstarted.elements.translate.disabled,true);
  console.log('Customs page: officer label, context, lesson title and recording controls passed.');
 })().catch(error=>{console.error(error);process.exit(1)});

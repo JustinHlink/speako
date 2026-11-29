@@ -6,6 +6,7 @@ let session = null, ready = false, busy = false, speaking = false, recorder = nu
 let chunks = [], recordStarted = 0, recordTimer = null, micRequested = 0, reviewStarted = 0, recognitionWait = 0, lastReply = '', hadVoice = false;
 let lessonId = null, progress = null, reopenedSummary = null;
 let retainedRecording = null;
+let lessonHelp = null;
 let measurements = [];
 try { measurements = JSON.parse(localStorage.getItem('speako-timing') || '[]'); if (!Array.isArray(measurements)) measurements = []; } catch { measurements = []; }
 const seconds = ms => `${(ms / 1000).toFixed(2)} s`;
@@ -59,6 +60,10 @@ function controls() {
   $('confirm').disabled=!pending || busy || speaking;
   $('discard').disabled=!pending || busy || speaking;
   $('repeat').disabled=!SpeakoSpeech.canRepeat(lastReply, busy, speaking, recording);
+  const canAskHelp = active && Boolean(lastReply) && !busy && !speaking && !recording;
+  $('hint').disabled = !canAskHelp;
+  $('translate').disabled = !canAskHelp;
+  $('translation-language').disabled = !canAskHelp;
   $('exit').disabled=!active || busy || speaking || recording;
   $('lesson-progress').hidden=!progress;$('lesson-progress').textContent=progress?.status || '';
   const lastCompleted=progress?.last_completed_attempt_id;$('view-summary').hidden=!lastCompleted || session?.id===lastCompleted;$('view-summary').disabled=busy || speaking || recording;
@@ -106,10 +111,63 @@ function showLesson(data) {
 }
 function render() {
   if(session?.progress)progress=session.progress;
-  if(session){$('messages').replaceChildren();message(session.opening,'ai');for(const turn of session.turns){message(turn.learner,'learner');if(turn.correction)correction(turn.correction);const replyNode=message(turn.reply,'ai');if(globalThis.SpeakoFlags)SpeakoFlags.attach(replyNode,turn,request);}lastReply=session.turns.at(-1)?.reply || session.opening;}
+  const currentTurn = session?.turns.at(-1);
+  const turnNumber = currentTurn?.number ?? 0;
+  if (lessonHelp?.attemptId !== session?.id || lessonHelp?.turnNumber !== turnNumber) lessonHelp = null;
+  if (session) {
+    $('messages').replaceChildren();
+    let lastMessage = message(session.opening, 'ai');
+    for (const turn of session.turns) {
+      message(turn.learner, 'learner');
+      if (turn.correction) correction(turn.correction);
+      lastMessage = message(turn.reply, 'ai');
+      if (globalThis.SpeakoFlags) SpeakoFlags.attach(lastMessage, turn, request);
+    }
+    if (lessonHelp?.translation) {
+      const translated = document.createElement('p');
+      translated.textContent = `${lessonHelp.language}: ${lessonHelp.translation}`;
+      lastMessage.append(translated);
+    }
+    lastReply = currentTurn?.reply || session.opening;
+  }
+  $('lesson-hint').hidden = !lessonHelp?.hint;
+  $('lesson-hint').textContent = lessonHelp?.hint ? `Try saying: ${lessonHelp.hint}` : '';
   $('transcript').hidden=!session?.pending;$('transcript-text').textContent=session?.pending || '';
   summary();controls();$('messages').scrollTop=$('messages').scrollHeight;
 }
+
+async function askForHelp(action) {
+  const status = $('lesson-help-status');
+  const attemptId = session.id;
+  const turnNumber = session.turns.at(-1)?.number ?? 0;
+  const language = $('translation-language').value;
+  status.hidden = false;
+  status.textContent = action === 'hint' ? 'Getting a hint…' : 'Translating…';
+  busy = true;
+  controls();
+  try {
+    const result = await request('/api/lesson-help/', {
+      action, language, attempt_id: attemptId, turn_number: turnNumber,
+    });
+    lessonHelp ??= {attemptId, turnNumber};
+    if (action === 'hint') {
+      lessonHelp.hint = result.text;
+    } else {
+      lessonHelp.language = language;
+      lessonHelp.translation = result.text;
+    }
+    render();
+    status.hidden = true;
+  } catch (e) {
+    status.textContent = e.message;
+  } finally {
+    busy = false;
+    controls();
+  }
+}
+
+$('hint').onclick = () => askForHelp('hint');
+$('translate').onclick = () => askForHelp('translate');
 function play(text,rate=1,onStart=null) {
   if(!('speechSynthesis' in window)){error('Audio playback is unavailable in this browser. You can still read the partner’s reply.');return Promise.resolve();}
   speaking=true;controls();state('Partner speaking…','processing');const begun=performance.now();

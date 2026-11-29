@@ -36,13 +36,13 @@ def json_schema(schema):
     return result
 
 
-def generate(parts, system, schema):
+def generate(parts, system, schema, *, call_type='Reply'):
     ok, message = ready()
     if not ok:
         raise ProviderError(message)
     # Writing first obtains SQLite's writer lock, making reservation checks serial.
     with transaction.atomic():
-        attempt = ApiUsage.objects.create(environment_id='local', call_type='Reply', reserved_usd=RESERVED_USD)
+        attempt = ApiUsage.objects.create(environment_id='local', call_type=call_type, reserved_usd=RESERVED_USD)
         ledger = usage()
         if (ledger['guard_usd'] + ledger['external_spend_usd'] > ledger['budget_usd']
                 or ledger['attempts'] > settings.MAX_API_ATTEMPTS):

@@ -43,6 +43,16 @@
         <div class="conversation-top"><div><p class="eyebrow">YOUR AI PARTNER</p><h2 id="conversation-heading">The restaurant waiter</h2></div><span id="progress" class="progress">Ready to begin</span></div>
         <div id="messages" class="messages" aria-live="polite"><div class="empty"><span class="empty-symbol" aria-hidden="true">“</span><h3>A little practice goes a long way.</h3><p>Start the lesson. Listen to your conversation partner, then record your reply.</p></div></div>
         <div class="reply-tools"><button id="repeat" class="secondary" disabled>Repeat slower</button><div id="time-playback" class="timing">Playback start · — / target ≤ 1 s</div></div>
+        <div class="reply-tools">
+          <button id="hint" class="secondary" type="button" disabled>Hint</button>
+          <label for="translation-language">Translate to</label>
+          <select id="translation-language">
+            {% for language in translation_languages %}<option>{{ language }}</option>{% endfor %}
+          </select>
+          <button id="translate" class="secondary" type="button" disabled>Translate</button>
+        </div>
+        <p id="lesson-hint" class="reply-tools" role="status" hidden></p>
+        <p id="lesson-help-status" class="reply-tools" role="status" hidden></p>
         <div id="summary" class="summary" hidden></div>
         <div id="transcript" class="transcript" hidden><div class="row"><h3>Did we hear you correctly?</h3></div><p id="transcript-text"></p><div class="row"><div><button id="confirm" class="primary">Continue</button><button id="discard" class="secondary">Try again</button></div><div id="time-confirmation" class="timing">Your review time · — (no limit)</div></div></div>
         <div id="error" class="error" role="alert" hidden></div>

@@ -73,3 +73,11 @@ def reply(parts, instructions, schema):
     if settings.REPLY_PROVIDER == 'claude':
         return claude.generate(parts, instructions, schema)
     return gemini.generate('conversation', parts, instructions, schema)
+
+
+def lesson_help(action, parts, instructions, schema):
+    if settings.REPLY_PROVIDER == 'claude':
+        return claude.generate(parts, instructions, schema, call_type=action.title())
+    if settings.REPLY_PROVIDER == 'gemini':
+        return gemini.generate(action, parts, instructions, schema)
+    raise ProviderError('REPLY_PROVIDER in .env must be claude or gemini. Fix it, then restart the app.')
