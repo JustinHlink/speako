@@ -302,7 +302,8 @@ def status(request):
     ok, message = providers.ready()
     attempt = None
     if request.user.is_authenticated:
-        attempt = LessonAttempt.objects.filter(learner=request.user).select_related('lesson').order_by('-started_at').first()
+        attempts = LessonAttempt.objects.filter(learner=request.user).select_related('lesson').order_by('-started_at')
+        attempt = attempts.filter(status='In progress').first() or attempts.first()
     lesson = attempt.lesson if attempt else Lesson.objects.filter(scenario=LESSON['title'], status='Published').first()
     return JsonResponse({
         'lesson': {**LESSON, 'id': lesson.pk if lesson else None,

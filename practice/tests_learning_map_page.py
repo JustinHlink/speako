@@ -52,6 +52,14 @@ class LearningMapPageTests(TestCase):
         self.assertEqual(by_scenario['Ordering at a Restaurant'], 'Completed')
         self.assertEqual(by_scenario['Passing Customs'], 'In progress')
 
+    def test_status_prefers_resumable_attempt_to_newer_exited_attempt(self):
+        active = LessonAttempt.objects.create(learner=self.learner, lesson=self.customs, status='In progress')
+        LessonAttempt.objects.create(learner=self.learner, lesson=self.restaurant, status='Exited')
+        self.client.force_login(self.learner)
+        response = self.client.get('/api/status/')
+        self.assertEqual(response.json()['attempt']['attempt_id'], str(active.id))
+        self.assertEqual(response.json()['lesson']['id'], self.customs.id)
+
     def test_reviewer_marked_incorrect_turn_is_flagged_in_summary_and_status(self):
         att = LessonAttempt.objects.create(
             learner=self.learner,
