@@ -7,6 +7,7 @@ let chunks = [], recordStarted = 0, recordTimer = null, micRequested = 0, review
 let lessonId = null, progress = null, reopenedSummary = null;
 let retainedRecording = null;
 let lessonHelp = null;
+let anotherLessonIsActive = false;
 let measurements = [];
 try { measurements = JSON.parse(localStorage.getItem('speako-timing') || '[]'); if (!Array.isArray(measurements)) measurements = []; } catch { measurements = []; }
 const seconds = ms => `${(ms / 1000).toFixed(2)} s`;
@@ -111,29 +112,40 @@ function showLesson(data) {
 }
 function render() {
   if(session?.progress)progress=session.progress;
-  const currentTurn = session?.turns.at(-1);
-  const turnNumber = currentTurn?.number ?? 0;
-  if (lessonHelp?.attemptId !== session?.id || lessonHelp?.turnNumber !== turnNumber) lessonHelp = null;
   if (session) {
     $('messages').replaceChildren();
-    let lastMessage = message(session.opening, 'ai');
+    message(session.opening, 'ai');
     for (const turn of session.turns) {
       message(turn.learner, 'learner');
       if (turn.correction) correction(turn.correction);
-      lastMessage = message(turn.reply, 'ai');
-      if (globalThis.SpeakoFlags) SpeakoFlags.attach(lastMessage, turn, request);
+      const replyNode = message(turn.reply, 'ai');
+      if (turn.review_incorrect) {
+        replyNode.className += ' reviewer-incorrect';
+        const badge = document.createElement('span');
+        badge.className = 'incorrect-review-badge';
+        badge.textContent = 'Marked Incorrect by Reviewer';
+        replyNode.children[0].append(badge);
+      }
+      if (globalThis.SpeakoFlags) SpeakoFlags.attach(replyNode, turn, request);
     }
-    if (lessonHelp?.translation) {
-      const translated = document.createElement('p');
-      translated.textContent = `${lessonHelp.language}: ${lessonHelp.translation}`;
-      lastMessage.append(translated);
-    }
-    lastReply = currentTurn?.reply || session.opening;
+    lastReply = session.turns.at(-1)?.reply || session.opening;
   }
+  $('transcript').hidden=!session?.pending;$('transcript-text').textContent=session?.pending || '';
+  renderLessonHelp();
+  summary();controls();$('messages').scrollTop=$('messages').scrollHeight;
+}
+
+function renderLessonHelp() {
+  const turnNumber = session?.turns.at(-1)?.number ?? 0;
+  if (lessonHelp?.attemptId !== session?.id || lessonHelp?.turnNumber !== turnNumber) lessonHelp = null;
   $('lesson-hint').hidden = !lessonHelp?.hint;
   $('lesson-hint').textContent = lessonHelp?.hint ? `Try saying: ${lessonHelp.hint}` : '';
-  $('transcript').hidden=!session?.pending;$('transcript-text').textContent=session?.pending || '';
-  summary();controls();$('messages').scrollTop=$('messages').scrollHeight;
+  if (lessonHelp?.translation) {
+    const messages = $('messages').children;
+    const translated = document.createElement('p');
+    translated.textContent = `${lessonHelp.language}: ${lessonHelp.translation}`;
+    messages[messages.length - 1].append(translated);
+  }
 }
 
 async function askForHelp(action) {
@@ -225,9 +237,37 @@ async function recognizeRetainedRecording(){
   finally{busy=false;controls();}
 }
 $('retry-recognition').onclick=recognizeRetainedRecording;
-$('start').onclick=async()=>{if(await micDenied()){state('Microphone unavailable');error(micDeniedMessage);return;}if(session?.status==='in_progress'&&!window.confirm('Restart this unfinished lesson? No summary will be created.'))return;error();busy=true;controls();try{const result=await request('/api/start/',{lesson_id:lessonId});session=SpeakoProtocol.attempt(result.attempt);retainedRecording=null;reopenedSummary=null;recognitionWait=0;render();void loadMap();busy=false;await play(lastReply);}catch(e){error(e.message);}finally{busy=false;controls();}};
+$('start').onclick = async () => {
+  if (await micDenied()) {
+    state('Microphone unavailable');
+    error(micDeniedMessage);
+    return;
+  }
+  if (anotherLessonIsActive && !window.confirm('Start this lesson and exit your unfinished lesson? No summary will be created.')) return;
+  if (session?.status === 'in_progress' && !window.confirm('Restart this unfinished lesson? No summary will be created.')) return;
+  error();
+  busy = true;
+  controls();
+  try {
+    const result = await request('/api/start/', {lesson_id: lessonId});
+    session = SpeakoProtocol.attempt(result.attempt);
+    anotherLessonIsActive = false;
+    retainedRecording = null;
+    reopenedSummary = null;
+    recognitionWait = 0;
+    render();
+    void loadMap();
+    busy = false;
+    await play(lastReply);
+  } catch (e) {
+    error(e.message);
+  } finally {
+    busy = false;
+    controls();
+  }
+};
 $('record').onclick=record;$('stop').onclick=stop;
-$('view-summary').onclick=async()=>{error();try{const response=await fetch(`/api/attempts/${progress.last_completed_attempt_id}/summary/`);const result=await response.json();if(!response.ok)throw new Error(SpeakoProtocol.error(result.error));reopenedSummary=result.summary;render();$('summary').scrollIntoView({block:'nearest'});}catch(e){error(e.message);}};
+$('view-summary').onclick=async()=>{error();try{const response=await fetch(`/api/attempts/${progress.last_completed_attempt_id}/summary/`);const result=await response.json();if(!response.ok)throw new Error(SpeakoProtocol.error(result.error));reopenedSummary=result.summary;if(result.attempt && (!session || session.status!=='in_progress'))session=SpeakoProtocol.attempt(result.attempt);render();$('summary').scrollIntoView({block:'nearest'});}catch(e){error(e.message);}};
 $('discard').onclick=async()=>{error();busy=true;controls();try{const result=await request('/api/discard/',SpeakoProtocol.confirmation(session));measure('confirmation',performance.now()-reviewStarted,'discarded');session=SpeakoProtocol.attempt(result.attempt);recognitionWait=0;render();state('Old transcript discarded. Record again.');}catch(e){error(e.message);}finally{busy=false;controls();}};
 $('confirm').onclick=async()=>{
   error();measure('confirmation',performance.now()-reviewStarted);busy=true;controls();state('Your partner is thinking…','processing');const begun=performance.now();
@@ -238,7 +278,66 @@ $('confirm').onclick=async()=>{
 $('repeat').onclick=()=>{error();SpeakoSpeech.repeatSlower(lastReply, window.speechSynthesis, play);};
 $('exit').onclick=async()=>{if(!window.confirm('Exit this unfinished lesson? No summary will be created.'))return;error();busy=true;controls();try{const result=await request('/api/exit/',{attempt_id:session.id});session=SpeakoProtocol.attempt(result.attempt);render();state('Lesson exited. No summary was created.');void loadMap();}catch(e){error(e.message);}finally{busy=false;controls();}};
 $('export').onclick=async()=>{try{const response=await fetch('/api/metrics/');if(!response.ok)throw new Error('Unable to load server measurements.');const ledger=await response.json();const blob=new Blob([JSON.stringify({prototype:'v0.1.2',exported_at:new Date().toISOString(),note:'Suggested timing targets; human time excluded from system wait. Local budget guard is not a provider invoice.',targets_ms:targets,browser_measurements:measurements,...ledger},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`speako-test-${Date.now()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}catch(e){error(e.message);}};
-$('sign-in-form').onsubmit=async event=>{event.preventDefault();error();try{const result=await request('/api/auth/login/',{username:$('username').value,password:$('password').value});$('password').value='';if(result.user?.role==='Reviewer')location.href='/review/';else location.reload();}catch(e){error(e.message);}};
+$('sign-in-form').onsubmit=async event=>{event.preventDefault();error();try{const result=await request('/api/auth/login/',{username:$('username').value,password:$('password').value});$('password').value='';if(result.user?.role==='Reviewer')location.href='/review/';else if(result.user?.role==='Curator')location.href='/curator/';else location.href='/map/';}catch(e){error(e.message);}};
 $('sign-out').onclick=async()=>{try{const response=await fetch('/api/auth/logout/',{method:'POST',headers:{'X-CSRFToken':csrf()}});if(!response.ok)throw new Error('Sign out failed.');session=null;localStorage.removeItem('speako-timing');location.reload();}catch(e){error(e.message);}};
 window.addEventListener('beforeunload',()=>{releaseMic();if('speechSynthesis' in window)speechSynthesis.cancel();});
-(async()=>{try{const response=await fetch('/api/status/');if(!response.ok)throw new Error('Could not load Speako.');const data=await response.json();Object.assign(targets,data.targets);lessonId=data.lesson.id;$('account-name').textContent=data.user ? 'Signed in as '+data.user.username : 'Sign in to practice';$('sign-out').hidden=!data.user;$('sign-in-form').hidden=!!data.user;ready=data.api_ready;session=SpeakoProtocol.attempt(data.attempt);progress=data.progress;usage(data.usage);wordList($('vocabulary'),data.lesson.target_words);if(globalThis.SpeakoMap){showLesson(data.lesson);$('lesson-turn-limit').textContent=data.lesson.turn_limit+' exchanges';$('lesson-grammar').textContent=data.lesson.grammar;void loadMap();}$('setup').hidden=ready;$('setup').textContent=data.setup_message;render();if(session?.pending){reviewStarted=performance.now();state('Review your pending transcript');}else if(session?.status==='completed')state(session.summary?'Your saved summary is available':'Lesson complete');else if(session?.status==='in_progress'){if(await micDenied()){state('Microphone unavailable');error(micDeniedMessage);}else state('Ready for your answer');}measure('page_ready',performance.now());renderMeasurements();}catch(e){error(e.message);}})();
+(async () => {
+  try {
+    const response = await fetch('/api/status/');
+    if (!response.ok) throw new Error('Could not load Speako.');
+    const data = await response.json();
+    Object.assign(targets, data.targets);
+    const learner = data.user?.role === 'Learner';
+    $('account-name').textContent = data.user ? 'Signed in as ' + data.user.username : 'Sign in to practice';
+    $('sign-out').hidden = !data.user;
+    $('sign-in-form').hidden = !!data.user;
+    if ($('practice-workspace')) $('practice-workspace').hidden = !learner;
+    if ($('practice-map-bar')) $('practice-map-bar').hidden = !learner;
+    ready = data.api_ready;
+    session = SpeakoProtocol.attempt(data.attempt);
+    lessonId = data.lesson.id;
+    progress = data.progress;
+    usage(data.usage);
+    showLesson(data.lesson);
+    const search = globalThis.location?.search;
+    const requested = search && new URLSearchParams(search).get('lesson_id');
+    if (learner && requested && /^\d+$/.test(requested) && Number(requested) !== lessonId) {
+      try {
+        const detail = await fetch('/api/lessons/' + Number(requested) + '/');
+        if (!detail.ok) throw new Error('The selected lesson could not be loaded.');
+        const {lesson} = await detail.json();
+        lessonId = lesson.id;
+        progress = {
+          status: lesson.last_completed_attempt_id ? 'Completed' : 'Not started',
+          last_completed_attempt_id: lesson.last_completed_attempt_id,
+        };
+        anotherLessonIsActive = session?.status === 'in_progress';
+        session = null;
+        showLesson(lesson);
+      } catch (e) {
+        error(e.message);
+      }
+    }
+    if (learner) void loadMap();
+    $('setup').hidden = ready;
+    $('setup').textContent = data.setup_message;
+    render();
+    if (session?.pending) {
+      reviewStarted = performance.now();
+      state('Review your pending transcript');
+    } else if (session?.status === 'completed') {
+      state(session.summary ? 'Your saved summary is available' : 'Lesson complete');
+    } else if (session?.status === 'in_progress') {
+      if (await micDenied()) {
+        state('Microphone unavailable');
+        error(micDeniedMessage);
+      } else {
+        state('Ready for your answer');
+      }
+    }
+    measure('page_ready', performance.now());
+    renderMeasurements();
+  } catch (e) {
+    error(e.message);
+  }
+})();
