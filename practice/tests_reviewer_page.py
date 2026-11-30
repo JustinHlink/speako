@@ -33,7 +33,7 @@ class ReviewerPageTests(TestCase):
         self.assertEqual(item['correction']['example'],'I like water.')
         self.assertEqual(item['learner_text'],'I likes water.');self.assertEqual(item['opening'],'Hello!')
         self.assertTrue(item['flagged_at'])
-        result=self.client.post('/api/flag/review/',{'flag_id':self.flag.pk,'status':'Incorrect'},content_type='application/json')
+        result=self.client.post('/api/flag/review/',{'flag_id':self.flag.pk,'status':'Incorrect','reason':'Off-list word.','corrected_reply':'Here is water.'},content_type='application/json')
         self.assertEqual(result.status_code,200)
         self.flag.refresh_from_db();self.assertEqual(self.flag.reviewer,self.reviewer);self.assertIsNotNone(self.flag.reviewed_at)
         self.assertEqual(self.client.get('/api/flag/list/').json()['flags'],[])

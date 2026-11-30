@@ -131,6 +131,9 @@ class Flag(models.Model):
     )
     flagged_at = models.DateTimeField(auto_now_add=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)  # empty until reviewed
+    # Required when status is Incorrect (US-23 AC i); empty otherwise
+    review_reason = models.CharField(max_length=200, blank=True, default='')
+    corrected_reply = models.CharField(max_length=500, blank=True, default='')
 
 
 class ApiUsage(models.Model):

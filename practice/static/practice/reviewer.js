@@ -11,6 +11,7 @@
   let loading=false, saving=false;
   let currentFlags = [];
   let selectedFlagId = null;
+  let syncIncorrectForm = () => {};
 
   function syncSelectedFromUrl(){
     try{
@@ -43,7 +44,7 @@
     } catch(error) {if(error.name==='AbortError')throw new Error('The request timed out. Refresh the queue to check its current state.');throw error;}
     finally {clearTimeout(timer);const elapsed=Date.now()-started;const tag=$('review-timing');tag.textContent=(data?'Save decision':'Load queue')+' · '+(elapsed/1000).toFixed(2)+' s / target ≤ 1 s';tag.className='timing '+(succeeded?(elapsed>1000?'slow':'fast'):'failed');tag.hidden=false;}
   }
-  function lock(value){saving=value;$('review-refresh').disabled=value;for(const button of queue.querySelectorAll('button'))button.disabled=value;}
+  function lock(value){saving=value;$('review-refresh').disabled=value;for(const button of queue.querySelectorAll('button'))button.disabled=value;if(!value)syncIncorrectForm();}
 
   function buildTurnsList(flag){
     if(Array.isArray(flag.turns) && flag.turns.length)return flag.turns;
@@ -255,46 +256,85 @@
     container.append(scrollList);
 
     // Accept / Incorrect actions on the detail page
-    const actionsRow=document.createElement('div');
-    actionsRow.className='review-detail-actions';
-    for(const decision of ['Acceptable','Incorrect']){
-      const button=document.createElement('button');
-      button.className=decision==='Acceptable'?'secondary':'primary';
-      button.textContent='Mark '+decision.toLowerCase();
-      button.onclick=async()=>{
-        if(saving || loading)return;
-        lock(true);notice();$('review-status').textContent='Saving decision…';
-        let refresh=false;
-        try{
-          await api('/api/flag/review/',{flag_id:flag.id,status:decision});
-          currentFlags=currentFlags.filter(f=>f.id!==flag.id);
+    async function save(decision,extra={}){
+      if(saving || loading)return;
+      lock(true);notice();$('review-status').textContent='Saving decision…';
+      let refresh=false;
+      try{
+        await api('/api/flag/review/',{flag_id:flag.id,status:decision,...extra});
+        currentFlags=currentFlags.filter(f=>f.id!==flag.id);
+        selectedFlagId=null;
+        updateUrlFlag(null);
+        renderView();
+        $('review-status').textContent='Decision saved: '+decision+'.'+(!currentFlags.length?' No text awaiting review.':'');
+      }
+      catch(error){
+        if(error.status===409){
+          notice('This item has already been reviewed. The queue has been refreshed.');
           selectedFlagId=null;
           updateUrlFlag(null);
-          renderView();
-          $('review-status').textContent='Decision saved: '+decision+'.'+(!currentFlags.length?' No text awaiting review.':'');
+          refresh=true;
         }
-        catch(error){
-          if(error.status===409){
-            notice('This item has already been reviewed. The queue has been refreshed.');
+        else {
+          notice(error.message);
+          $('review-status').textContent='Decision was not confirmed. Refresh the queue before retrying if the connection failed.';
+          if(error.status===401 || error.status===403){
+            currentFlags=[];
             selectedFlagId=null;
-            updateUrlFlag(null);
-            refresh=true;
+            queue.replaceChildren();
           }
-          else {
-            notice(error.message);
-            $('review-status').textContent='Decision was not confirmed. Refresh the queue before retrying if the connection failed.';
-            if(error.status===401 || error.status===403){
-              currentFlags=[];
-              selectedFlagId=null;
-              queue.replaceChildren();
-            }
-          }
-        } finally {lock(false);}
-        if(refresh)await load(false);
-      };
-      actionsRow.append(button);
+        }
+      } finally {lock(false);}
+      if(refresh)await load(false);
     }
+
+    const actionsRow=document.createElement('div');
+    actionsRow.className='review-detail-actions';
+    const acceptButton=document.createElement('button');
+    acceptButton.className='secondary';
+    acceptButton.textContent='Mark acceptable';
+    acceptButton.onclick=()=>save('Acceptable');
+    const incorrectButton=document.createElement('button');
+    incorrectButton.className='primary';
+    incorrectButton.textContent='Mark incorrect';
+    actionsRow.append(acceptButton,incorrectButton);
     container.append(actionsRow);
+
+    // Incorrect needs a reason and a corrected reply before it can be saved (US-23 AC i)
+    const form=document.createElement('div');
+    form.className='incorrect-form';
+    form.hidden=true;
+    const reasonLabel=document.createElement('label');
+    reasonLabel.textContent='Reason (one sentence)';
+    const reasonInput=document.createElement('input');
+    reasonInput.maxLength=200;
+    reasonLabel.append(reasonInput);
+    const replyLabel=document.createElement('label');
+    replyLabel.textContent='Corrected reply';
+    const replyInput=document.createElement('textarea');
+    replyInput.maxLength=500;
+    replyInput.rows=3;
+    replyLabel.append(replyInput);
+    const saveIncorrect=document.createElement('button');
+    saveIncorrect.className='primary';
+    saveIncorrect.textContent='Save incorrect';
+    const filled=()=>Boolean((reasonInput.value || '').trim() && (replyInput.value || '').trim());
+    syncIncorrectForm=()=>{saveIncorrect.disabled=saving || loading || !filled();};
+    reasonInput.oninput=replyInput.oninput=()=>syncIncorrectForm();
+    saveIncorrect.onclick=()=>{
+      if(!filled()){notice('Add a reason and a corrected reply before saving.');return;}
+      return save('Incorrect',{reason:reasonInput.value.trim(),corrected_reply:replyInput.value.trim()});
+    };
+    form.append(reasonLabel,replyLabel,saveIncorrect);
+    container.append(form);
+    incorrectButton.onclick=()=>{
+      if(saving || loading)return;
+      form.hidden=false;
+      if(!replyInput.value)replyInput.value=flag.ai_reply || '';
+      syncIncorrectForm();
+      reasonInput.focus?.();
+    };
+    syncIncorrectForm();
     return container;
   }
 

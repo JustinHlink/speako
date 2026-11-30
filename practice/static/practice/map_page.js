@@ -117,7 +117,7 @@
         if (isIncorrect) {
           const badge = document.createElement('span');
           badge.className = 'incorrect-review-badge';
-          badge.textContent = '✗ Marked Incorrect by Reviewer';
+          badge.textContent = '✗ Reviewed: incorrect';
           header.append(badge);
         }
         row.append(header);
@@ -132,6 +132,14 @@
         aStrong.textContent = 'AI Partner: ';
         aLine.append(aStrong, document.createTextNode(t.reply || ''));
         row.append(lLine, aLine);
+        if (isIncorrect && t.review_corrected_reply) {
+          const cLine = document.createElement('p');
+          cLine.className = 'review-corrected-reply';
+          const cStrong = document.createElement('strong');
+          cStrong.textContent = 'Corrected reply: ';
+          cLine.append(cStrong, document.createTextNode(t.review_corrected_reply));
+          row.append(cLine);
+        }
         turnList.append(row);
       }
       summaryPanel.append(turnList);

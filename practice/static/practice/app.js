@@ -118,8 +118,16 @@ function render() {
         replyNode.className += ' reviewer-incorrect';
         const badge = document.createElement('span');
         badge.className = 'incorrect-review-badge';
-        badge.textContent = 'Marked Incorrect by Reviewer';
+        badge.textContent = 'Reviewed: incorrect';
         replyNode.children[0].append(badge);
+        if (turn.review_corrected_reply) {
+          const corrected = document.createElement('div');
+          corrected.className = 'review-corrected-reply';
+          const label = document.createElement('strong');
+          label.textContent = 'Corrected reply: ';
+          corrected.append(label, document.createTextNode(turn.review_corrected_reply));
+          replyNode.append(corrected);
+        }
       }
       if (globalThis.SpeakoFlags) SpeakoFlags.attach(replyNode, turn, request);
     }

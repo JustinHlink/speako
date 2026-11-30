@@ -122,7 +122,7 @@ class FlagSystemTests(TestCase):
         self.client.force_login(reviewer2)
         response = self.client.post(
             '/api/flag/review/',
-            json.dumps({'flag_id': flag.id, 'status': 'Incorrect'}),
+            json.dumps({'flag_id': flag.id, 'status': 'Incorrect', 'reason': 'Off-list word.', 'corrected_reply': 'Here is your tea.'}),
             content_type='application/json'
         )
 

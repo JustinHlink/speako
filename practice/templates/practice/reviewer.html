@@ -220,6 +220,36 @@
     justify-content: flex-end;
     padding-top: 8px;
   }
+  .incorrect-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 16px;
+    border: 1.5px solid rgba(205, 45, 45, 0.4);
+    border-radius: 12px;
+  }
+  .incorrect-form[hidden] {
+    display: none;
+  }
+  .incorrect-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .incorrect-form input,
+  .incorrect-form textarea {
+    font: inherit;
+    font-weight: 400;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  .incorrect-form button {
+    align-self: flex-end;
+  }
 </style>
 <script defer src="{% static 'practice/reviewer.js' %}"></script></head>
 <body><header><a class="brand" href="/">speako<span class="brand-dot">●</span></a><span class="header-label">Conversation review</span></header>

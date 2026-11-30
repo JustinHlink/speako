@@ -110,7 +110,9 @@ def seed(password):
         turn=t3,
         status='Incorrect',
         reviewer=reviewer,
-        reviewed_at=timezone.now()
+        reviewed_at=timezone.now(),
+        review_reason='The reply invents a price, which the lesson does not allow.',
+        corrected_reply='Great choice! Would you like soup as well?'
     )
     Turn.objects.create(
         attempt=att1, turn_number=4,
