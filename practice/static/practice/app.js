@@ -7,6 +7,7 @@ let chunks = [], recordStarted = 0, recordTimer = null, micRequested = 0, review
 let lessonId = null, progress = null, reopenedSummary = null;
 let retainedRecording = null;
 let lessonHelp = null;
+let renderedTranslation = null;
 let anotherLessonIsActive = false;
 let measurements = [];
 try { measurements = JSON.parse(localStorage.getItem('speako-timing') || '[]'); if (!Array.isArray(measurements)) measurements = []; } catch { measurements = []; }
@@ -62,8 +63,8 @@ function controls() {
   $('discard').disabled=!pending || busy || speaking;
   $('repeat').disabled=!SpeakoSpeech.canRepeat(lastReply, busy, speaking, recording);
   const canAskHelp = active && Boolean(lastReply) && !busy && !speaking && !recording;
-  $('hint').disabled = !canAskHelp;
-  $('translate').disabled = !canAskHelp;
+  $('hint').disabled = !canAskHelp || Boolean(lessonHelp?.hint);
+  $('translate').disabled = !canAskHelp || Boolean(lessonHelp?.translations.has($('translation-language').value));
   $('translation-language').disabled = !canAskHelp;
   $('exit').disabled=!active || busy || speaking || recording;
   $('lesson-progress').hidden=!progress;$('lesson-progress').textContent=progress?.status || '';
@@ -140,15 +141,22 @@ function renderLessonHelp() {
   if (lessonHelp?.attemptId !== session?.id || lessonHelp?.turnNumber !== turnNumber) lessonHelp = null;
   $('lesson-hint').hidden = !lessonHelp?.hint;
   $('lesson-hint').textContent = lessonHelp?.hint ? `Try saying: ${lessonHelp.hint}` : '';
-  if (lessonHelp?.translation) {
-    const messages = $('messages').children;
-    const translated = document.createElement('p');
-    translated.textContent = `${lessonHelp.language}: ${lessonHelp.translation}`;
-    messages[messages.length - 1].append(translated);
-  }
+  renderedTranslation?.remove();
+  renderedTranslation = null;
+  const language = $('translation-language').value;
+  const translation = lessonHelp?.translations.get(language);
+  if (!translation) return;
+  renderedTranslation = document.createElement('p');
+  const translated = document.createElement('bdi');
+  translated.dir = 'auto';
+  translated.textContent = translation;
+  renderedTranslation.append(document.createTextNode(language + ': '), translated);
+  const messages = $('messages').children;
+  messages[messages.length - 1].append(renderedTranslation);
 }
 
 async function askForHelp(action) {
+  if ($(action).disabled || busy) return;
   const status = $('lesson-help-status');
   const attemptId = session.id;
   const turnNumber = session.turns.at(-1)?.number ?? 0;
@@ -161,14 +169,14 @@ async function askForHelp(action) {
     const result = await request('/api/lesson-help/', {
       action, language, attempt_id: attemptId, turn_number: turnNumber,
     });
-    lessonHelp ??= {attemptId, turnNumber};
+    lessonHelp ??= {attemptId, turnNumber, translations: new Map()};
     if (action === 'hint') {
       lessonHelp.hint = result.text;
     } else {
-      lessonHelp.language = language;
-      lessonHelp.translation = result.text;
+      lessonHelp.translations.set(language, result.text);
     }
-    render();
+    renderLessonHelp();
+    $('messages').scrollTop = $('messages').scrollHeight;
     status.hidden = true;
   } catch (e) {
     status.textContent = e.message;
@@ -180,6 +188,11 @@ async function askForHelp(action) {
 
 $('hint').onclick = () => askForHelp('hint');
 $('translate').onclick = () => askForHelp('translate');
+$('translation-language').onchange = () => {
+  $('lesson-help-status').hidden = true;
+  renderLessonHelp();
+  controls();
+};
 function play(text,rate=1,onStart=null) {
   if(!('speechSynthesis' in window)){error('Audio playback is unavailable in this browser. You can still read the partner’s reply.');return Promise.resolve();}
   speaking=true;controls();state('Partner speaking…','processing');const begun=performance.now();
