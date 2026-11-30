@@ -39,7 +39,7 @@ class FlagInputTests(TestCase):
         self.assertEqual(self.client.post('/api/flag/review/',{'flag_id':flag_id,'status':'Acceptable'},content_type='application/json').status_code,200)
         flag = Flag.objects.get(pk=flag_id)
         timestamp = flag.reviewed_at
-        self.assertEqual(self.client.post('/api/flag/review/',{'flag_id':flag_id,'status':'Incorrect'},content_type='application/json').status_code,409)
+        self.assertEqual(self.client.post('/api/flag/review/',{'flag_id':flag_id,'status':'Incorrect','reason':'Off-list word.','corrected_reply':'Here is your tea.'},content_type='application/json').status_code,409)
         flag.refresh_from_db()
         self.assertEqual(flag.status,'Acceptable')
         self.assertEqual(flag.reviewed_at,timestamp)

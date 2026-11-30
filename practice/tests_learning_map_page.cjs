@@ -89,7 +89,7 @@ async function createMapPage({lessonsStatus = 200, lessons = SAMPLE_LESSONS, log
               attempt_id: 'att-1',
               turns: [
                 {number: 1, learner: 'Hello', reply: 'Welcome', review_incorrect: false, flag_status: null},
-                {number: 2, learner: 'Water please', reply: 'Wrong AI output', review_incorrect: true, flag_status: 'Incorrect'}
+                {number: 2, learner: 'Water please', reply: 'Wrong AI output', review_incorrect: true, flag_status: 'Incorrect', review_corrected_reply: 'Here is your water.'}
               ]
             }
           })
@@ -138,7 +138,8 @@ async function createMapPage({lessonsStatus = 200, lessons = SAMPLE_LESSONS, log
   const incorrectNodes = allRecapNodes(unauth.nodes['map-summary-panel']).filter(n => String(n.className).includes('reviewer-incorrect'));
   assert.equal(incorrectNodes.length, 1);
   const allTexts = node => [node.textContent || node.text || '', ...(node.children || []).flatMap(allTexts)];
-  assert.ok(allTexts(incorrectNodes[0]).some(t => t.includes('Marked Incorrect by Reviewer')));
+  assert.ok(allTexts(incorrectNodes[0]).some(t => t.includes('Reviewed: incorrect')));
+  assert.ok(allTexts(incorrectNodes[0]).includes('Here is your water.'));
 
   firstCardButtons[0].onclick();
   assert.equal(unauth.location.href, '/?lesson_id=1');

@@ -80,6 +80,7 @@ def turn_snapshot(turn):
         'correction': {'explanation': correction.explanation, 'example': correction.corrected_example} if correction else None,
         'flag_status': flag.status if flag else None,
         'review_incorrect': bool(flag and flag.status == 'Incorrect'),
+        'review_corrected_reply': flag.corrected_reply if flag and flag.status == 'Incorrect' else None,
     }
 
 
@@ -622,6 +623,7 @@ def review_flag(request):
     """
     POST /api/flag/review/
     Reviewer marks a Flag as 'Acceptable' or 'Incorrect' (US-13 AC2).
+    'Incorrect' also needs a one-sentence reason and a corrected reply (US-23 AC i).
     """
     data = body(request)
     flag_id = data.get('flag_id')
@@ -637,10 +639,20 @@ def review_flag(request):
                 'message': 'flag_id must be a valid integer.'
             }
         }, status=400)
-    
+
+    reason = corrected_reply = ''
+    if new_status == 'Incorrect':
+        reason = data.get('reason').strip() if isinstance(data.get('reason'), str) else ''
+        corrected_reply = data.get('corrected_reply').strip() if isinstance(data.get('corrected_reply'), str) else ''
+        if not reason or len(reason) > 200 or '\n' in reason:
+            return error(400, 'INVALID_INPUT', 'Add a one-sentence reason (up to 200 characters) to mark a reply Incorrect.')
+        if not corrected_reply or len(corrected_reply) > 500:
+            return error(400, 'INVALID_INPUT', 'Add a corrected reply (up to 500 characters) to mark a reply Incorrect.')
+
     reviewed_at = timezone.now()
     changed = Flag.objects.filter(pk=flag_id, status='Unresolved').update(
-        status=new_status, reviewer=request.user, reviewed_at=reviewed_at)
+        status=new_status, reviewer=request.user, reviewed_at=reviewed_at,
+        review_reason=reason, corrected_reply=corrected_reply)
     if not changed:
         if Flag.objects.filter(pk=flag_id).exists():
             return error(409, 'CONFLICT', 'This flag has already been reviewed and cannot be overwritten.')
@@ -653,7 +665,9 @@ def review_flag(request):
             'id': flag.id,
             'status': flag.status,
             'reviewer': request.user.username,
-            'reviewed_at': flag.reviewed_at.isoformat()
+            'reviewed_at': flag.reviewed_at.isoformat(),
+            'reason': flag.review_reason,
+            'corrected_reply': flag.corrected_reply
         }
     })
 
