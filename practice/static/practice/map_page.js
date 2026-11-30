@@ -263,6 +263,7 @@
     if ($('sign-in-form')) $('sign-in-form').hidden = !!user;
     if ($('sign-out')) $('sign-out').hidden = !user;
     if ($('review-link-row')) $('review-link-row').hidden = !(user && user.role === 'Reviewer');
+    if ($('curator-link-row')) $('curator-link-row').hidden = !(user && user.role === 'Curator');
   }
 
   async function loadMap() {
@@ -339,6 +340,10 @@
         $('password').value = '';
         if (result.user?.role === 'Reviewer') {
           globalThis.location.href = '/review/';
+          return;
+        }
+        if (result.user?.role === 'Curator') {
+          globalThis.location.href = '/curator/';
           return;
         }
         updateAccountUI(result.user);

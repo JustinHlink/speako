@@ -149,6 +149,11 @@ async function createMapPage({lessonsStatus = 200, lessons = SAMPLE_LESSONS, log
   await revPage.nodes['sign-in-form'].onsubmit({preventDefault() {}});
   assert.equal(revPage.location.href, '/review/');
 
+  // curator goes to the lesson writing page (US-19)
+  const curPage = await createMapPage({lessonsStatus: 401, loginRole: 'Curator'});
+  await curPage.nodes['sign-in-form'].onsubmit({preventDefault() {}});
+  assert.equal(curPage.location.href, '/curator/');
+
   // 4. Sign out clears map cards and restores sign-in prompt
   await unauth.nodes['sign-out'].onclick();
   assert.equal(unauth.nodes['map-grid'].children.length, 0);
