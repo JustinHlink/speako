@@ -9,7 +9,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_http_methods
 
 from .lesson import words
-from .models import Lesson, LessonWord
+from .models import Flag, Lesson, LessonWord
 from .views import body, require_role
 
 
@@ -113,13 +113,22 @@ def not_found():
     return JsonResponse({'error': {'code': 'NOT_FOUND', 'message': 'Lesson not found.'}}, status=404)
 
 
-@require_http_methods(['PATCH'])
+@require_http_methods(['GET', 'PATCH'])
 @require_role(['Curator'])
 def lesson_detail(request, lesson_id):
-    # K02, only drafts can change (ST-05)
     lesson = find_lesson(lesson_id)
     if lesson is None:
         return not_found()
+    if request.method == 'GET':
+        flags = (Flag.objects.filter(turn__attempt__lesson=lesson, status='Incorrect')
+                 .order_by('flagged_at', 'pk')
+                 .values('turn__ai_reply', 'review_reason', 'corrected_reply'))
+        return JsonResponse({'corrections': [
+            {'original': flag['turn__ai_reply'], 'reason': flag['review_reason'],
+             'corrected_reply': flag['corrected_reply']}
+            for flag in flags
+        ]})
+    # K02, only drafts can change (ST-05)
     if lesson.status != 'Draft':
         return published_already()
     clean, errors = clean_lesson(body(request), lesson.id)

@@ -83,6 +83,43 @@
     await load();
   }
 
+  function correctionPanel(lesson) {
+    const details = document.createElement('details');
+    const label = document.createElement('summary');
+    label.textContent = 'Reviewer corrections';
+    const content = document.createElement('div');
+    content.setAttribute('role', 'status');
+    details.append(label, content);
+    let loadVersion = 0;
+    details.ontoggle = async () => {
+      const version = ++loadVersion;
+      if (!details.open) return;
+      content.textContent = 'Loading reviewer corrections…';
+      try {
+        const {corrections} = await api('/api/curator/lessons/' + lesson.id + '/');
+        if (version !== loadVersion) return;
+        content.replaceChildren();
+        if (!corrections.length) content.textContent = 'No replies have been marked incorrect.';
+        for (const correction of corrections) {
+          const item = document.createElement('div');
+          for (const [name, value] of [
+            ['Original reply', correction.original],
+            ['Reason', correction.reason || 'Unavailable for this older review.'],
+            ['Corrected reply', correction.corrected_reply || 'Unavailable for this older review.'],
+          ]) {
+            const line = document.createElement('p');
+            line.textContent = name + ': ' + value;
+            item.append(line);
+          }
+          content.append(item);
+        }
+      } catch (err) {
+        if (version === loadVersion) content.textContent = err.message + ' Close and reopen this section to retry.';
+      }
+    };
+    return details;
+  }
+
   function row(lesson) {
     const box = document.createElement('div');
     box.className = 'curator-row';
@@ -109,6 +146,8 @@
       pub.onclick = () => publish(lesson, pub);
       actions.append(edit, pub);
       box.append(actions);
+    } else {
+      box.append(correctionPanel(lesson));
     }
     return box;
   }

@@ -83,3 +83,20 @@ class ReviewCorrectionTests(TestCase):
         turn=self.client.get(f'/api/attempts/{self.attempt.pk}/summary/').json()['attempt']['turns'][0]
         self.assertFalse(turn['review_incorrect'])
         self.assertIsNone(turn['review_corrected_reply'])
+
+    def test_curator_sees_only_incorrect_reviews_for_the_selected_lesson(self):
+        self.assertEqual(self.review(reason='Wrong drink.', corrected_reply='Here is your water.').status_code, 200)
+        other_turn = Turn.objects.create(attempt=self.attempt, turn_number=2, learner_text='Thanks.',
+                                         ai_reply='You are welcome.', pending_id='correction-2')
+        Flag.objects.create(turn=other_turn, status='Acceptable', reviewer=self.reviewer)
+        url = f'/api/curator/lessons/{self.attempt.lesson_id}/'
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_login(self.learner)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        curator = User.objects.create_user(username='correction-curator', role='Curator')
+        self.client.force_login(curator)
+        self.assertEqual(self.client.get(url).json()['corrections'], [{
+            'original': 'Here is your juice.', 'reason': 'Wrong drink.', 'corrected_reply': 'Here is your water.',
+        }])
+        other_lesson = Lesson.objects.exclude(pk=self.attempt.lesson_id).first()
+        self.assertEqual(self.client.get(f'/api/curator/lessons/{other_lesson.pk}/').json()['corrections'], [])

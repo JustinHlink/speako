@@ -1,6 +1,6 @@
 // curator page (US-19). same fake DOM idea as tests_reviewer_page.cjs
 const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');
-function element(){return {children:[],textContent:'',className:'',value:'',hidden:false,disabled:false,style:{},append(...items){for(const item of items){item.parent=this;this.children.push(item);}},replaceChildren(...items){this.children=[];this.append(...items);},querySelectorAll(){let result=[];for(const child of this.children){if(child.tag==='button')result.push(child);result.push(...(child.querySelectorAll?.() || []));}return result;}};}
+function element(){return {children:[],textContent:'',className:'',value:'',hidden:false,disabled:false,style:{},setAttribute(){},append(...items){for(const item of items){item.parent=this;this.children.push(item);}},replaceChildren(...items){this.children=[];this.append(...items);},querySelectorAll(){let result=[];for(const child of this.children){if(child.tag==='button')result.push(child);result.push(...(child.querySelectorAll?.() || []));}return result;}};}
 const texts=node=>[node.textContent || node.text || '',...(node.children || []).flatMap(texts)];
 
 async function page(){
@@ -12,6 +12,11 @@ async function page(){
     document:{cookie:'csrftoken=token',getElementById:id=>nodes[id]??=element(),createElement:tag=>Object.assign(element(),{tag}),createTextNode:text=>({text})},
     fetch:async(url,options={})=>{
       calls.push({url,method:options.method||'GET',headers:options.headers||{},body:options.body?JSON.parse(options.body):null});
+      if (url === '/api/curator/lessons/1/' && options.method === 'GET') {
+        return {ok:true,status:200,json:async()=>({corrections:[
+          {original:'Here is your juice.',reason:'Wrong drink.',corrected_reply:'Here is your water.'},
+        ]})};
+      }
       if((options.method||'GET')==='GET')return {ok:true,status:200,json:async()=>({lessons})};
       const reply=next||{status:200,json:{}};next=null;
       if(reply.lesson)lessons=lessons.filter(l=>l.id!==reply.lesson.id).concat(reply.lesson);
@@ -28,6 +33,11 @@ async function page(){
   assert.equal(p.el('lesson-list').children.length,1);
   assert.ok(texts(p.el('lesson-list')).includes('Passing Customs'));
   assert.equal(p.el('lesson-list').querySelectorAll().length,0);
+  const corrections = p.el('lesson-list').children[0].children.find(child => child.tag === 'details');
+  corrections.open = true;
+  await corrections.ontoggle();
+  assert.ok(texts(corrections).includes('Reason: Wrong drink.'));
+  assert.ok(texts(corrections).includes('Corrected reply: Here is your water.'));
 
   // empty words -> 400, the field goes red with the message
   p.el('scenario').value='Checking into a Hotel';p.el('grammar_goal').value='I have a ...';p.el('target_words').value=' ';p.el('turn_limit').value='6';
