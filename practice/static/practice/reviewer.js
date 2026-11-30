@@ -318,14 +318,22 @@
     const saveIncorrect=document.createElement('button');
     saveIncorrect.className='primary';
     saveIncorrect.textContent='Save incorrect';
+    const unchangedMessage=document.createElement('p');
+    unchangedMessage.textContent='Change the original reply before saving it as a correction.';
+    const normalized=text=>(text || '').trim().replace(/\s+/g,' ');
+    const unchanged=()=>Boolean(normalized(replyInput.value)) && normalized(replyInput.value)===normalized(flag.ai_reply);
     const filled=()=>Boolean((reasonInput.value || '').trim() && (replyInput.value || '').trim());
-    syncIncorrectForm=()=>{saveIncorrect.disabled=saving || loading || !filled();};
+    syncIncorrectForm=()=>{
+      unchangedMessage.hidden=!filled() || !unchanged();
+      saveIncorrect.disabled=saving || loading || !filled() || unchanged();
+    };
     reasonInput.oninput=replyInput.oninput=()=>syncIncorrectForm();
     saveIncorrect.onclick=()=>{
       if(!filled()){notice('Add a reason and a corrected reply before saving.');return;}
+      if(unchanged()){notice(unchangedMessage.textContent);return;}
       return save('Incorrect',{reason:reasonInput.value.trim(),corrected_reply:replyInput.value.trim()});
     };
-    form.append(reasonLabel,replyLabel,saveIncorrect);
+    form.append(reasonLabel,replyLabel,unchangedMessage,saveIncorrect);
     container.append(form);
     incorrectButton.onclick=()=>{
       if(saving || loading)return;

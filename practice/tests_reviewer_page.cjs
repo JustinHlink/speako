@@ -45,6 +45,11 @@ async function page(){const nodes={};let queue=[flag],failLoad=false,decisionSta
  assert.equal(p.writes,0);assert.match(p.nodes['review-error'].textContent,/reason and a corrected reply/);
  reasonInput.value='Uses a word outside the lesson list.';reasonInput.oninput();
  assert.equal(saveIncorrect.disabled,true,'Blank corrected reply still blocks saving');
+ replyInput.value='  Water?  ';replyInput.oninput();
+ assert.equal(saveIncorrect.disabled,true,'The original reply still blocks saving');
+ await saveIncorrect.onclick();
+ assert.equal(p.writes,0);
+ assert.match(p.nodes['review-error'].textContent,/Change the original reply/);
  replyInput.value=' Here is your water. ';replyInput.oninput();
  assert.equal(saveIncorrect.disabled,false);
  await saveIncorrect.onclick();
@@ -56,10 +61,14 @@ async function page(){const nodes={};let queue=[flag],failLoad=false,decisionSta
  failedButtons[2].onclick();
  const failedForm=allNodes(failed.nodes['review-queue'].children[0]).find(n=>n.className==='incorrect-form');
  const [failedReason]=allNodes(failedForm).filter(n=>n.tag==='input');
+ const failedReply=allNodes(failedForm).find(n=>n.tag==='textarea');
  failedReason.value='Wrong tense.';failedReason.oninput();
+ failedReply.value='Would you like some water?';failedReply.oninput();
  await failedButtons[3].onclick();
+ assert.equal(failed.writes,1);
  assert.equal(failedButtons[3].disabled,false,'A failed save can be retried without retyping');
  assert.equal(failedReason.value,'Wrong tense.');
+ assert.equal(failedReply.value,'Would you like some water?');
  failedReason.value='';failedReason.oninput();assert.equal(failedButtons[3].disabled,true);
 
  const q=await page();q.decision(500);q.nodes['review-queue'].children[0].onclick();await q.nodes['review-queue'].children[0].querySelectorAll()[1].onclick();assert.equal(q.nodes['review-queue'].children.length,1);assert.equal(q.nodes['review-queue'].children[0].querySelectorAll()[1].disabled,false);assert.match(q.nodes['review-error'].textContent,/Failed/);
