@@ -97,7 +97,7 @@ async function page(){
   const before=e.calls.length;
   await e.el('lesson-list').querySelectorAll()[1].onclick(); // Publish
   assert.equal(e.calls.filter((c,i)=>i>=before&&c.method==='POST').length,0);
-  assert.match(e.el('curator-error').textContent,/Save your changes/);
+  assert.match(e.el('curator-error').textContent,/Save or cancel your edit first/);
 
   // review fix: publish asks first, and cancel means no request
   e.el('cancel-edit').onclick();

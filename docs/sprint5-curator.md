@@ -21,7 +21,7 @@ be unique, see below).
    has 2 lessons. /curator/ gives 403 for the learner.
 5. back as curator1, click Publish and say OK on the popup (it warns you can't
    change it after). If that lesson is open in the form with Edit, it says to
-   save first instead. learner1 refreshes the map and the hotel
+   save or cancel the edit first instead. learner1 refreshes the map and the hotel
    lesson is there. Starting it works, the partner opens with
    "Hello! Welcome. What would you like today?".
 6. two tabs on /curator/, publish the same draft in both. The second one says it

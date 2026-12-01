@@ -68,7 +68,7 @@
     showError();
     // publishing would use the saved version, not what's in the form
     if (editingId === lesson.id) {
-      showError('Save your changes first, then publish.');
+      showError('Save or cancel your edit first, then publish.');
       return;
     }
     if (!confirm('Publish "' + lesson.scenario + '"? Learners will see it on the map and it can\'t be changed after that.')) return;
