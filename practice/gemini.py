@@ -56,14 +56,15 @@ def generate(purpose, parts, system, schema):
 
 
 def _generate_once(purpose, parts, system, schema):
-    if purpose not in {'transcription', 'conversation'}:
+    call_types = {'transcription': 'Transcribe', 'conversation': 'Reply', 'hint': 'Hint', 'translate': 'Translate'}
+    if purpose not in call_types:
         raise ProviderError('This API purpose is not allowed.')
     ok, message = ready()
     if not ok:
         raise ProviderError(message)
     # Writing first obtains SQLite's writer lock, making reservation checks serial.
     with transaction.atomic():
-        attempt = ApiUsage.objects.create(environment_id='local', call_type={'transcription': 'Transcribe', 'conversation': 'Reply'}[purpose], reserved_usd=0.02)
+        attempt = ApiUsage.objects.create(environment_id='local', call_type=call_types[purpose], reserved_usd=0.02)
         ledger = usage()
         if (ledger['guard_usd'] + ledger['external_spend_usd'] > ledger['budget_usd']
                 or ledger['attempts'] > settings.MAX_API_ATTEMPTS):

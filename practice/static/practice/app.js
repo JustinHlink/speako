@@ -6,6 +6,8 @@ let session = null, ready = false, busy = false, speaking = false, recorder = nu
 let chunks = [], recordStarted = 0, recordTimer = null, micRequested = 0, reviewStarted = 0, recognitionWait = 0, lastReply = '', hadVoice = false;
 let lessonId = null, progress = null, reopenedSummary = null;
 let retainedRecording = null;
+let lessonHelp = null;
+let renderedTranslation = null;
 let anotherLessonIsActive = false;
 let measurements = [];
 try { measurements = JSON.parse(localStorage.getItem('speako-timing') || '[]'); if (!Array.isArray(measurements)) measurements = []; } catch { measurements = []; }
@@ -60,6 +62,10 @@ function controls() {
   $('confirm').disabled=!pending || busy || speaking;
   $('discard').disabled=!pending || busy || speaking;
   $('repeat').disabled=!SpeakoSpeech.canRepeat(lastReply, busy, speaking, recording);
+  const canAskHelp = active && Boolean(lastReply) && !busy && !speaking && !recording;
+  $('hint').disabled = !canAskHelp || Boolean(lessonHelp?.hint);
+  $('translate').disabled = !canAskHelp || Boolean(lessonHelp?.translations.has($('translation-language').value));
+  $('translation-language').disabled = !canAskHelp;
   $('exit').disabled=!active || busy || speaking || recording;
   $('lesson-progress').hidden=!progress;$('lesson-progress').textContent=progress?.status || '';
   const lastCompleted=progress?.last_completed_attempt_id;$('view-summary').hidden=!lastCompleted || session?.id===lastCompleted;$('view-summary').disabled=busy || speaking || recording;
@@ -134,8 +140,67 @@ function render() {
     lastReply = session.turns.at(-1)?.reply || session.opening;
   }
   $('transcript').hidden=!session?.pending;$('transcript-text').textContent=session?.pending || '';
+  renderLessonHelp();
   summary();controls();$('messages').scrollTop=$('messages').scrollHeight;
 }
+
+function renderLessonHelp() {
+  const turnNumber = session?.turns.at(-1)?.number ?? 0;
+  if (lessonHelp?.attemptId !== session?.id || lessonHelp?.turnNumber !== turnNumber) lessonHelp = null;
+  $('lesson-hint').hidden = !lessonHelp?.hint;
+  $('lesson-hint').textContent = lessonHelp?.hint ? `Try saying: ${lessonHelp.hint}` : '';
+  renderedTranslation?.remove();
+  renderedTranslation = null;
+  const language = $('translation-language').value;
+  const translation = lessonHelp?.translations.get(language);
+  if (!translation) return;
+  renderedTranslation = document.createElement('p');
+  const translated = document.createElement('bdi');
+  translated.dir = 'auto';
+  translated.textContent = translation;
+  renderedTranslation.append(document.createTextNode(language + ': '), translated);
+  const messages = $('messages').children;
+  messages[messages.length - 1].append(renderedTranslation);
+}
+
+async function askForHelp(action) {
+  if ($(action).disabled || busy) return;
+  const status = $('lesson-help-status');
+  const attemptId = session.id;
+  const turnNumber = session.turns.at(-1)?.number ?? 0;
+  const language = $('translation-language').value;
+  status.hidden = false;
+  status.textContent = action === 'hint' ? 'Getting a hint…' : 'Translating…';
+  busy = true;
+  controls();
+  try {
+    const result = await request('/api/lesson-help/', {
+      action, language, attempt_id: attemptId, turn_number: turnNumber,
+    });
+    lessonHelp ??= {attemptId, turnNumber, translations: new Map()};
+    if (action === 'hint') {
+      lessonHelp.hint = result.text;
+    } else {
+      lessonHelp.translations.set(language, result.text);
+    }
+    renderLessonHelp();
+    $('messages').scrollTop = $('messages').scrollHeight;
+    status.hidden = true;
+  } catch (e) {
+    status.textContent = e.message;
+  } finally {
+    busy = false;
+    controls();
+  }
+}
+
+$('hint').onclick = () => askForHelp('hint');
+$('translate').onclick = () => askForHelp('translate');
+$('translation-language').onchange = () => {
+  $('lesson-help-status').hidden = true;
+  renderLessonHelp();
+  controls();
+};
 function play(text,rate=1,onStart=null) {
   if(!('speechSynthesis' in window)){error('Audio playback is unavailable in this browser. You can still read the partner’s reply.');return Promise.resolve();}
   speaking=true;controls();state('Partner speaking…','processing');const begun=performance.now();

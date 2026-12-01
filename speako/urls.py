@@ -19,6 +19,7 @@ urlpatterns = [
     path('api/transcribe/', views.transcribe_audio),
     path('api/discard/', views.discard_transcript),
     path('api/reply/', views.submit_reply),
+    path('api/lesson-help/', views.request_lesson_help),
     path('api/exit/', views.exit_lesson),
     path('api/attempts/<uuid:attempt_id>/summary/', views.get_summary),
 
