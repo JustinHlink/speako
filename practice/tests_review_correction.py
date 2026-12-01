@@ -50,6 +50,14 @@ class ReviewCorrectionTests(TestCase):
         self.assertEqual(self.turn.ai_reply,'Here is your juice.','The saved AI reply is kept as it was')
         self.assertEqual(self.review(reason='Again.',corrected_reply='Again.').status_code,409)
 
+    def test_incorrect_rejects_original_reply_even_with_spacing_changes(self):
+        response = self.review(reason='Wrong drink.', corrected_reply=' Here  is your juice.\n')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('Change the original reply', response.json()['error']['message'])
+        self.flag.refresh_from_db()
+        self.assertEqual(self.flag.status, 'Unresolved')
+        self.assertEqual(self.flag.corrected_reply, '')
+
     def test_acceptable_needs_no_reason_and_stores_none(self):
         response=self.client.post('/api/flag/review/',{'flag_id':self.flag.pk,'status':'Acceptable','reason':'Fine.','corrected_reply':'Ignored.'},content_type='application/json')
         self.assertEqual(response.status_code,200)

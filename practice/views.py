@@ -701,6 +701,10 @@ def review_flag(request):
             return error(400, 'INVALID_INPUT', 'Add a one-sentence reason (up to 200 characters) to mark a reply Incorrect.')
         if not corrected_reply or len(corrected_reply) > 500:
             return error(400, 'INVALID_INPUT', 'Add a corrected reply (up to 500 characters) to mark a reply Incorrect.')
+        original = (Flag.objects.filter(pk=flag_id, status='Unresolved')
+                    .values_list('turn__ai_reply', flat=True).first())
+        if original is not None and corrected_reply.split() == original.split():
+            return error(400, 'INVALID_INPUT', 'Change the original reply before saving it as a correction.')
 
     reviewed_at = timezone.now()
     changed = Flag.objects.filter(pk=flag_id, status='Unresolved').update(
