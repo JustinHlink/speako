@@ -1,9 +1,11 @@
 from django.urls import path
-from practice import views, reviewer
+from practice import views, reviewer, curator
 
 urlpatterns = [
     path('', views.home),
+    path('map/', views.map_page),
     path('review/', reviewer.page),
+    path('curator/', curator.page),
 
     path('api/auth/login/', views.api_login),
     path('api/auth/logout/', views.api_logout),
@@ -17,6 +19,7 @@ urlpatterns = [
     path('api/transcribe/', views.transcribe_audio),
     path('api/discard/', views.discard_transcript),
     path('api/reply/', views.submit_reply),
+    path('api/lesson-help/', views.request_lesson_help),
     path('api/exit/', views.exit_lesson),
     path('api/attempts/<uuid:attempt_id>/summary/', views.get_summary),
 
@@ -25,4 +28,9 @@ urlpatterns = [
     path('api/flag/review/', views.review_flag),
 
     path('api/metrics/', views.metrics),
+
+    # curator (US-19)
+    path('api/curator/lessons/', curator.lessons),
+    path('api/curator/lessons/<int:lesson_id>/', curator.lesson_detail),
+    path('api/curator/lessons/<int:lesson_id>/publish/', curator.publish),
 ]
