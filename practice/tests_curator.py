@@ -212,3 +212,6 @@ class CuratorPageTests(TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, 'curator.js')
         self.assertIn('csrftoken', page.cookies)
+        # the hint should say how words get cleaned up (London's review on #24)
+        self.assertContains(page, 'Hyphenated words are split into separate words')
+        self.assertContains(page, 'numbers are left out')
