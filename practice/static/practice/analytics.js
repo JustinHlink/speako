@@ -22,6 +22,8 @@
     const label = document.createElement('td');
     if (!lesson.learners_started) {
       label.textContent = 'No attempts yet';
+    } else if (lesson.completion_rate === null) {
+      label.textContent = 'Still in progress';
     } else if (lesson.difficult) {
       const badge = document.createElement('span');
       badge.className = 'difficult-badge';

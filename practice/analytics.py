@@ -28,6 +28,7 @@ def lesson_stats(lesson, attempts, threshold):
     started = len(learners)
     completed = sum(1 for statuses in learners.values() if 'Completed' in statuses)
     dropped = sum(1 for statuses in learners.values() if 'Exited' in statuses and 'Completed' not in statuses)
+    ended = completed + dropped
     return {
         'id': lesson.id,
         'scenario': lesson.scenario,
@@ -35,16 +36,17 @@ def lesson_stats(lesson, attempts, threshold):
         'learners_completed': completed,
         'learners_dropped': dropped,
         'learners_in_progress': started - completed - dropped,
-        'completion_rate': percent(completed, started),
-        'drop_off_rate': percent(dropped, started),
-        'difficult': started > 0 and completed * 100 < threshold * started,
+        'completion_rate': percent(completed, ended),
+        'drop_off_rate': percent(dropped, ended),
+        'difficult': started > 0 and completed * 100 < threshold * ended,
     }
 
 
 def drop_off_order(row):
-    if not row['learners_started']:
+    ended = row['learners_completed'] + row['learners_dropped']
+    if not ended:
         return (1, 0, row['scenario'].lower())
-    return (0, -row['learners_dropped'] / row['learners_started'], row['scenario'].lower())
+    return (0, -row['learners_dropped'] / ended, row['scenario'].lower())
 
 
 @require_GET

@@ -17,6 +17,7 @@ class LessonAnalyticsTests(TestCase):
         self.attempts('analytics-2', self.hard, 'Exited')
         self.attempts('analytics-3', self.hard, 'Exited', 'Completed')
         self.attempts('analytics-4', self.hard, 'In progress')
+        self.attempts('analytics-6', self.hard, 'Exited')
         self.attempts('analytics-1', self.easy, 'Completed')
         self.attempts('analytics-5', self.easy, 'Completed')
         self.client.force_login(self.curator)
@@ -36,8 +37,8 @@ class LessonAnalyticsTests(TestCase):
     def test_each_learner_counts_once(self):
         row = self.row(self.get(), self.hard)
         self.assertEqual((row['learners_started'], row['learners_completed'], row['learners_dropped'],
-                          row['learners_in_progress']), (4, 2, 1, 1))
-        self.assertEqual((row['completion_rate'], row['drop_off_rate']), (50, 25))
+                          row['learners_in_progress']), (5, 2, 2, 1))
+        self.assertEqual((row['completion_rate'], row['drop_off_rate']), (50, 50))
 
     def test_difficult_when_completion_is_below_threshold(self):
         response = self.get(threshold=60)
@@ -60,6 +61,15 @@ class LessonAnalyticsTests(TestCase):
                                          turn_limit=5, status='Published')
         row = self.row(self.get(), unplayed)
         self.assertEqual((row['learners_started'], row['completion_rate'], row['drop_off_rate']), (0, None, None))
+        self.assertFalse(row['difficult'])
+
+    def test_learners_still_in_their_first_try_are_left_out_of_the_rates(self):
+        waiting = Lesson.objects.create(scenario='Checking Out', grammar_goal='Can I ...?',
+                                        turn_limit=5, status='Published')
+        self.attempts('analytics-7', waiting, 'In progress')
+        row = self.row(self.get(), waiting)
+        self.assertEqual((row['learners_started'], row['learners_in_progress']), (1, 1))
+        self.assertEqual((row['completion_rate'], row['drop_off_rate']), (None, None))
         self.assertFalse(row['difficult'])
 
     def test_drafts_are_left_out(self):
