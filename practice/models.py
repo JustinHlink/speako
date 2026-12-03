@@ -163,3 +163,10 @@ class ApiUsage(models.Model):
     
     started_at = models.DateTimeField(auto_now_add=True)
     finished_at = models.DateTimeField(null=True, blank=True)
+
+class LessonTest(models.Model):
+    lesson = models.ForeignKey(Lesson, on_delete=models.CASCADE, related_name='tests')
+    script = models.TextField()
+    signature = models.CharField(max_length=64)
+    turns = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
