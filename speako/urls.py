@@ -1,5 +1,5 @@
 from django.urls import path
-from practice import views, reviewer, curator
+from practice import views, reviewer, curator, analytics
 
 urlpatterns = [
     path('', views.home),
@@ -33,4 +33,7 @@ urlpatterns = [
     path('api/curator/lessons/', curator.lessons),
     path('api/curator/lessons/<int:lesson_id>/', curator.lesson_detail),
     path('api/curator/lessons/<int:lesson_id>/publish/', curator.publish),
+    
+    #US-03
+    path('api/curator/analytics/', analytics.stats),
 ]
