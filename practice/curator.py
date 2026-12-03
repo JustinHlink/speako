@@ -11,7 +11,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from .lesson import words
 from .lesson_test import lesson_test, publish_problem, review_turn
 from .models import Flag, Lesson, LessonWord
-from .views import body, require_role
+from .views import body, error, require_role
 
 
 @require_GET
@@ -161,6 +161,9 @@ def publish(request, lesson_id):
     lesson = find_lesson(lesson_id)
     if lesson is None:
         return not_found()
+    test_problem = publish_problem(lesson) if lesson.status == 'Draft' else None
+    if test_problem:
+        return error(409, 'TEST_REQUIRED', test_problem)
     with transaction.atomic():
         errors = {}
         if lesson.status == 'Draft':
