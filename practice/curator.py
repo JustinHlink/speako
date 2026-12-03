@@ -9,6 +9,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_http_methods
 
 from .lesson import words
+from .lesson_test import lesson_test, publish_problem, review_turn
 from .models import Flag, Lesson, LessonWord
 from .views import body, require_role
 
