@@ -1,0 +1,49 @@
+const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');
+function element(){return {children:[],textContent:'',className:'',value:'',hidden:false,append(...items){this.children.push(...items);},replaceChildren(...items){this.children=[...items];}};}
+const lessons=[
+  {id:3,scenario:'Buying Coffee',learners_started:4,learners_completed:2,learners_dropped:1,completion_rate:50,drop_off_rate:25,difficult:true},
+  {id:4,scenario:'Checking In',learners_started:0,learners_completed:0,learners_dropped:0,completion_rate:null,drop_off_rate:null,difficult:false},
+];
+
+async function page(reply={status:200,json:{threshold:60,sort:'map',lessons}}){
+  const nodes={threshold:Object.assign(element(),{value:'60'}),sort:Object.assign(element(),{value:'map'})};const calls=[];
+  const context=vm.createContext({console,encodeURIComponent,
+    document:{getElementById:id=>nodes[id]??=element(),createElement:tag=>Object.assign(element(),{tag})},
+    fetch:async url=>{calls.push(url);return {ok:reply.status<300,status:reply.status,json:async()=>reply.json};}});
+  vm.runInContext(fs.readFileSync(__dirname+'/static/practice/analytics.js','utf8'),context);
+  await new Promise(setImmediate);
+  return {nodes,calls,el:id=>nodes[id]??=element()};
+}
+
+(async()=>{
+  const p=await page();
+  assert.equal(p.calls[0],'/api/curator/analytics/?threshold=60&sort=map');
+  const rows=p.el('analytics-rows').children;
+  assert.equal(rows.length,2);
+  assert.deepEqual(rows[0].children.slice(0,6).map(c=>c.textContent),['Buying Coffee','4','2','1','50%','25%']);
+  assert.equal(rows[0].children[6].children[0].textContent,'Difficult');
+  assert.equal(rows[1].children[4].textContent,'—');
+  assert.equal(rows[1].children[6].textContent,'No attempts yet');
+  assert.match(p.el('analytics-status').textContent,/Threshold: 60%/);
+
+  p.el('sort').value='drop_off';
+  await p.el('sort').onchange();
+  assert.equal(p.calls.at(-1),'/api/curator/analytics/?threshold=60&sort=drop_off');
+
+  p.el('threshold').value='75';
+  await p.el('threshold').onchange();
+  assert.equal(p.calls.at(-1),'/api/curator/analytics/?threshold=75&sort=drop_off');
+
+  const before=p.calls.length;
+  p.el('threshold').value='0';
+  await p.el('threshold').onchange();
+  assert.equal(p.calls.length,before);
+  assert.equal(p.el('analytics-error').hidden,false);
+  assert.match(p.el('analytics-error').textContent,/1 to 100/);
+
+  const denied=await page({status:403,json:{error:{code:'FORBIDDEN',message:'Insufficient role permissions.'}}});
+  assert.equal(denied.el('analytics-error').textContent,'You need a curator account for this.');
+  assert.equal(denied.el('analytics-rows').children.length,0);
+
+  console.log('Analytics page: rates, Difficult label, sort, threshold check and curator-only message passed.');
+})().catch(error=>{console.error(error);process.exit(1);});
