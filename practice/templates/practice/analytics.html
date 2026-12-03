@@ -1,0 +1,46 @@
+{% load static %}
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speako · Lesson analytics</title><link rel="stylesheet" href="{% static 'practice/app.css' %}">
+<style>
+  .analytics-controls { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  .analytics-controls label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .analytics-controls input, .analytics-controls select {
+    padding: 9px 11px; border: 1.5px solid var(--line); border-radius: 10px; font: inherit; background: #fff;
+  }
+  .analytics-controls input { width: 110px; }
+  .analytics-controls .hint { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
+  .difficult-badge { display: inline-block; font-size: 11px; font-weight: 750; padding: 2px 9px; border-radius: 12px; background: #fcecec; color: var(--red); }
+  #analytics-table { font-size: 14px; }
+  .intro a.secondary { padding: 11px 17px; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none; }
+</style>
+<script defer src="{% static 'practice/analytics.js' %}"></script></head>
+<body><header><a class="brand" href="/map/">speako<span class="brand-dot">●</span></a><span class="header-label">Lesson analytics</span></header>
+<main>
+<div class="intro"><div><p class="eyebrow">CURATOR</p><h1>Lesson analytics</h1><p class="subtitle">See which published lessons learners find hard.</p></div><a class="secondary" href="/curator/">Back to lesson writing</a></div>
+<div id="analytics-error" class="setup" role="alert" hidden></div>
+<section class="lesson-card">
+  <div class="analytics-controls">
+    <div>
+      <label for="threshold">Difficulty threshold (%)</label>
+      <input id="threshold" type="number" min="1" max="100" step="1" value="60">
+      <p class="hint">Lessons with a completion rate below this are labeled Difficult.</p>
+    </div>
+    <div>
+      <label for="sort">Sort by</label>
+      <select id="sort">
+        <option value="map">Learning map order</option>
+        <option value="drop_off">Drop-off rate, highest first</option>
+      </select>
+    </div>
+  </div>
+  <p id="analytics-status" role="status" aria-live="polite"></p>
+  <div class="table-scroll">
+    <table id="analytics-table">
+      <thead><tr><th>Scenario</th><th>Learners</th><th>Finished</th><th>Left early</th><th>Completion</th><th>Drop-off</th><th>Label</th></tr></thead>
+      <tbody id="analytics-rows"></tbody>
+    </table>
+  </div>
+  <p class="quiet">Each learner counts once per lesson. Completion is the share of learners who finished the lesson at least once. Drop-off is the share who left before finishing and never finished. Learners still in their first try count in neither.</p>
+</section>
+</main></body></html>

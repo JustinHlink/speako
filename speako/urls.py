@@ -6,6 +6,7 @@ urlpatterns = [
     path('map/', views.map_page),
     path('review/', reviewer.page),
     path('curator/', curator.page),
+    path('curator/analytics/', analytics.page),
 
     path('api/auth/login/', views.api_login),
     path('api/auth/logout/', views.api_logout),
