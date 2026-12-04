@@ -2,6 +2,8 @@ import hashlib
 import json
 
 from django.http import JsonResponse
+from django.db import transaction
+from django.db.models import F
 from django.views.decorators.http import require_http_methods, require_POST
 
 from . import providers, scenarios, vocabulary
@@ -12,8 +14,15 @@ REVIEW_RESULTS = ('Pass', 'Fail')
 
 
 def signature(lesson):
-    words = sorted(lesson.words.values_list('word', flat=True))
-    return hashlib.sha256(json.dumps([lesson.scenario, words]).encode()).hexdigest()
+    lesson_words = sorted(lesson.words.values_list('word', flat=True))
+    allowed = sorted(vocabulary.allowed_words(lesson))
+    config = [lesson.scenario, lesson.grammar_goal, lesson.turn_limit, lesson_words, allowed]
+    return hashlib.sha256(json.dumps(config).encode()).hexdigest()
+
+
+def lock_draft(lesson_id):
+    # Taking the write lock before reading also serializes draft changes on SQLite.
+    return Lesson.objects.filter(pk=lesson_id, status='Draft').update(status=F('status'))
 
 
 def latest_test(lesson):
@@ -22,7 +31,7 @@ def latest_test(lesson):
 
 def problem(test, lesson):
     if test.signature != signature(lesson):
-        return 'The vocabulary or scenario changed after the last test. Run the test again before publishing.'
+        return 'The lesson settings changed after the last test. Run the test again before publishing.'
     if any(turn['outside_words'] for turn in test.turns):
         return 'The last test found words outside the lesson lists. Fix the lesson and run the test again.'
     off_topic = [turn for turn in test.turns if turn['off_topic']]
@@ -81,6 +90,7 @@ def run(lesson, lines):
             'number': number,
             'learner': line,
             'reply': reply.strip(),
+            'corrected_example': example,
             'outside_words': vocabulary.outside_words(reply + ' ' + example, lesson),
             'off_topic': result.get('off_topic') is True,
             'review': '',
@@ -103,24 +113,38 @@ def lesson_test(request, lesson_id):
     if message:
         return JsonResponse({'error': {'code': 'INVALID_FIELDS', 'message': message,
                                        'fields': {'script': message}}}, status=400)
+    tested_signature = signature(lesson)
     try:
         turns = run(lesson, lines)
     except providers.ProviderError as exc:
         return error(502, 'PROVIDER_ERROR', str(exc))
-    test = LessonTest.objects.create(lesson=lesson, script='\n'.join(lines), signature=signature(lesson), turns=turns)
+    with transaction.atomic():
+        if not lock_draft(lesson.pk):
+            return error(409, 'PUBLISHED', 'The lesson is no longer a draft.')
+        lesson.refresh_from_db()
+        if signature(lesson) != tested_signature:
+            return error(409, 'TEST_STALE', 'The lesson changed while the test was running. Run it again.')
+        test = LessonTest.objects.create(
+            lesson=lesson, script='\n'.join(lines), signature=tested_signature, turns=turns,
+        )
     return JsonResponse({'test': report(test, lesson)}, status=201)
 
 
 @require_POST
 @require_role(['Curator'])
+@transaction.atomic
 def review_turn(request, lesson_id):
+    if not lock_draft(lesson_id):
+        if not Lesson.objects.filter(pk=lesson_id).exists():
+            return error(404, 'NOT_FOUND', 'Lesson not found.')
+        return error(409, 'PUBLISHED', 'Only draft lessons can be reviewed.')
     lesson = Lesson.objects.filter(pk=lesson_id).first()
-    test = latest_test(lesson) if lesson else None
+    test = latest_test(lesson)
     if test is None:
         return error(404, 'NOT_FOUND', 'Run the test first.')
-    if lesson.status != 'Draft':
-        return error(409, 'PUBLISHED', 'Only draft lessons can be reviewed.')
     data = body(request)
+    if test.signature != signature(lesson) or ('test_id' in data and data['test_id'] != test.id):
+        return error(409, 'TEST_STALE', 'The test report changed. Open the latest report before reviewing.')
     number = data.get('turn')
     turn = next((t for t in test.turns if type(number) is int and t['number'] == number and t['off_topic']), None)
     if turn is None or data.get('result') not in REVIEW_RESULTS:
