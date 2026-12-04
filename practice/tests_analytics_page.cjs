@@ -10,7 +10,7 @@ async function page(reply={status:200,json:{threshold:60,sort:'map',lessons}}){
   const nodes={threshold:Object.assign(element(),{value:'60'}),sort:Object.assign(element(),{value:'map'})};const calls=[];
   const context=vm.createContext({console,encodeURIComponent,
     document:{getElementById:id=>nodes[id]??=element(),createElement:tag=>Object.assign(element(),{tag})},
-    fetch:async url=>{calls.push(url);return {ok:reply.status<300,status:reply.status,json:async()=>reply.json};}});
+    fetch:async url=>{calls.push(url);const next=typeof reply==='function'?await reply(url):reply;return {ok:next.status<300,status:next.status,json:async()=>next.json};}});
   vm.runInContext(fs.readFileSync(__dirname+'/static/practice/analytics.js','utf8'),context);
   await new Promise(setImmediate);
   return {nodes,calls,el:id=>nodes[id]??=element()};
@@ -42,10 +42,27 @@ async function page(reply={status:200,json:{threshold:60,sort:'map',lessons}}){
   assert.equal(p.calls.length,before);
   assert.equal(p.el('analytics-error').hidden,false);
   assert.match(p.el('analytics-error').textContent,/1 to 100/);
+  assert.equal(p.el('analytics-rows').children.length,0);
 
   const denied=await page({status:403,json:{error:{code:'FORBIDDEN',message:'Insufficient role permissions.'}}});
   assert.equal(denied.el('analytics-error').textContent,'You need a curator account for this.');
   assert.equal(denied.el('analytics-rows').children.length,0);
+
+  let resolveOld;
+  const current = await page(url => {
+    if (url.includes('threshold=70')) return new Promise(resolve => { resolveOld = resolve; });
+    if (url.includes('threshold=80')) return {status:403,json:{}};
+    return {status:200,json:{threshold:60,lessons:[{...lessons[0],completion_rate:59.5}]}};
+  });
+  assert.equal(current.el('analytics-rows').children[0].children[4].textContent,'59.5%');
+  current.el('threshold').value='70';
+  const pending=current.el('threshold').onchange();
+  current.el('threshold').value='80';
+  await current.el('threshold').onchange();
+  resolveOld({status:200,json:{threshold:70,lessons}});
+  await pending;
+  assert.equal(current.el('analytics-rows').children.length,0);
+  assert.match(current.el('analytics-error').textContent,/curator account/);
 
   console.log('Analytics page: rates, Difficult label, sort, threshold check and curator-only message passed.');
 })().catch(error=>{console.error(error);process.exit(1);});

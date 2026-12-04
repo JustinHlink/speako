@@ -18,7 +18,7 @@ def page(request):
 
 
 def percent(part, whole):
-    return round(100 * part / whole) if whole else None
+    return round(100 * part / whole, 1) if whole else None
 
 
 def lesson_stats(lesson, attempts, threshold):
