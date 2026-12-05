@@ -11,6 +11,7 @@ from .models import Lesson, LessonTest
 from .views import REPLY_SCHEMA, body, error, reply_instructions, require_role
 
 REVIEW_RESULTS = ('Pass', 'Fail')
+MAX_TEST_LINES = 6
 
 
 def signature(lesson):
@@ -68,8 +69,9 @@ def script_lines(raw, lesson):
     lines = [line.strip() for line in raw.splitlines() if line.strip()]
     if not lines:
         return None, 'Write at least one learner line.'
-    if len(lines) > lesson.turn_limit:
-        return None, f'Write at most {lesson.turn_limit} lines, one for each turn.'
+    limit = min(lesson.turn_limit, MAX_TEST_LINES)
+    if len(lines) > limit:
+        return None, f'Write at most {limit} lines, one for each turn.'
     if any(len(line) > 200 for line in lines):
         return None, 'Keep each line under 200 characters.'
     return lines, None

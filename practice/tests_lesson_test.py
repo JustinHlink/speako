@@ -98,6 +98,17 @@ class LessonTestRunTests(TestCase):
                 self.assertIn('script', response.json()['error']['fields'])
         generate.assert_not_called()
 
+    @patch('practice.providers.reply', return_value=reply('Here is your coffee.'))
+    def test_long_lessons_are_tested_with_at_most_six_lines(self, generate):
+        self.lesson.turn_limit = 10
+        self.lesson.save()
+        response = self.run_test('\n'.join(['I want a coffee.'] * 7))
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('at most 6 lines', response.json()['error']['message'])
+        generate.assert_not_called()
+        self.assertEqual(self.run_test('\n'.join(['I want a coffee.'] * 6)).status_code, 201)
+        self.assertEqual(generate.call_count, 6)
+
     @patch('practice.providers.reply', side_effect=providers.ProviderError('Provider unavailable.'))
     def test_provider_failure_saves_nothing(self, _):
         self.assertEqual(self.run_test().status_code, 502)
