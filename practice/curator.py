@@ -9,8 +9,9 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_http_methods
 
 from .lesson import words
+from .lesson_test import lesson_test, lock_draft, publish_problem, review_turn
 from .models import Flag, Lesson, LessonWord
-from .views import body, require_role
+from .views import body, error, require_role
 
 
 @require_GET
@@ -161,15 +162,15 @@ def publish(request, lesson_id):
     if lesson is None:
         return not_found()
     with transaction.atomic():
-        errors = {}
-        if lesson.status == 'Draft':
-            clean, errors = clean_lesson(lesson_json(lesson), lesson.id)
-        # filter on Draft so two tabs can't both publish it
-        done = not errors and Lesson.objects.filter(pk=lesson.pk, status='Draft').update(status='Published')
-    if errors:
-        return field_errors(errors)
-    if not done:
-        return JsonResponse({'error': {'code': 'ALREADY_PUBLISHED',
-                                       'message': 'This lesson was already published.'}}, status=409)
-    lesson.refresh_from_db()
+        if not lock_draft(lesson_id):
+            return error(409, 'ALREADY_PUBLISHED', 'This lesson was already published.')
+        lesson.refresh_from_db()
+        test_problem = publish_problem(lesson)
+        if test_problem:
+            return error(409, 'TEST_REQUIRED', test_problem)
+        _, errors = clean_lesson(lesson_json(lesson), lesson.id)
+        if errors:
+            return field_errors(errors)
+        lesson.status = 'Published'
+        lesson.save(update_fields=['status'])
     return JsonResponse({'lesson': lesson_json(lesson)})
