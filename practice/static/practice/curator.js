@@ -2,7 +2,7 @@
 // curator page for US-19. uses /api/curator/lessons/ (K01-K04)
 (() => {
   const $ = id => document.getElementById(id);
-  const FIELDS = ['scenario', 'grammar_goal', 'target_words', 'turn_limit'];
+  const FIELDS = ['scenario', 'grammar_goal', 'target_words', 'opening_line', 'turn_limit'];
   let lessons = [];
   let editingId = null;
 
@@ -57,6 +57,7 @@
     $('scenario').value = lesson.scenario;
     $('grammar_goal').value = lesson.grammar_goal;
     $('target_words').value = lesson.target_words.join(', ');
+    $('opening_line').value = lesson.opening_line || '';
     $('turn_limit').value = String(lesson.turn_limit);
     $('save-lesson').textContent = 'Save changes';
     $('cancel-edit').hidden = false;
@@ -77,7 +78,9 @@
       await api('/api/curator/lessons/' + lesson.id + '/publish/', 'POST');
       setStatus('Published "' + lesson.scenario + '". It\'s on the learning map now.');
     } catch (err) {
-      showError(err.message);
+      // the form isn't showing this lesson, so put the field messages in the error box itself
+      const problems = Object.values(err.fields || {});
+      showError(problems.length ? 'Can\'t publish "' + lesson.scenario + '". ' + problems.join(' ') + ' Edit the draft and try again.' : err.message);
       button.disabled = false;
     }
     await load();
@@ -134,7 +137,9 @@
     goal.textContent = 'Goal: ' + lesson.grammar_goal;
     const meta = document.createElement('p');
     meta.textContent = lesson.turn_limit + ' turns · words: ' + lesson.target_words.join(', ');
-    box.append(title, goal, meta);
+    const opening = document.createElement('p');
+    opening.textContent = 'Opening line: ' + (lesson.opening || lesson.opening_line || 'default');
+    box.append(title, goal, meta, opening);
     if (draft) {
       const actions = document.createElement('div');
       actions.className = 'curator-actions';
@@ -176,6 +181,7 @@
       scenario: $('scenario').value,
       grammar_goal: $('grammar_goal').value,
       target_words: $('target_words').value,
+      opening_line: $('opening_line').value,
       turn_limit: Number($('turn_limit').value),
     };
     const editing = editingId;
