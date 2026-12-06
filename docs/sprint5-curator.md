@@ -33,16 +33,36 @@ be unique, see below).
   check + in, same as how replies get checked.
 - scenario names have to be unique (any case) because scenarios.py and
   /api/status/ look lessons up by title.
-- new lessons use the generic partner + opening line, there's no opening field
-  per lesson yet.
+- new lessons use the generic partner. the opening line can be set per lesson
+  now (US-24, see below), if it's empty it's the generic one.
 - published lessons are read only (ST-05). no delete/archive.
 - the API is K01-K04 from the sprint 2 design:
   `POST/GET /api/curator/lessons/`, `PATCH /api/curator/lessons/<id>/`,
   `POST /api/curator/lessons/<id>/publish/`. Curator only, learner and reviewer
   get 403, signed out 401.
 
+## US-24: opening line per lesson
+
+The curator form has an "Opening line" box now. It's what the partner says first
+when a learner starts the lesson. It's optional, empty means
+"Hello! Welcome. What would you like today?" like before.
+
+- max 200 characters, newlines and extra spaces get squashed into one line
+- same word rule as the replies: only the lesson's words + the shared beginner
+  list. Save and Publish both say which words are missing. This matters because
+  /api/start/ refuses a lesson whose opening has outside words, so without the
+  check a published lesson could be impossible to start.
+- it's stored on Lesson.opening_line (migration 0007). scenarios.details() hands
+  it out, so the AI reply, Hint/Translate and the attempt all use the same line.
+  Restaurant and Passing Customs keep their own openings.
+
+manual check: make a draft with words `room, key, night` and the line
+"Hello! Is your suitcase heavy?" -> Save says suitcase and heavy aren't in the
+lists. Change it to "Hello! Do you have a room for the night?", save, publish,
+then start it as learner1. The partner opens with that line.
+
 ## tests
 
-- `python manage.py test` (190 now, 21 of them in practice/tests_curator.py)
+- `python manage.py test` (21 US-19 tests + 8 US-24 tests in practice/tests_curator.py)
 - node practice/tests_curator_page.cjs, plus the curator redirect case in
   tests_learning_map_page.cjs
