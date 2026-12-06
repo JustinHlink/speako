@@ -4,7 +4,7 @@ function element(){return {children:[],textContent:'',className:'',value:'',hidd
 const texts=node=>[node.textContent || node.text || '',...(node.children || []).flatMap(texts)];
 
 async function page(){
-  const nodes={};const calls=[];let lessons=[{id:1,scenario:'Passing Customs',grammar_goal:'Questions',turn_limit:5,target_words:['passport'],status:'Published'}];
+  const nodes={};const calls=[];let lessons=[{id:1,scenario:'Passing Customs',grammar_goal:'Questions',turn_limit:5,target_words:['passport'],opening_line:'',opening:'Hello! Can I see your passport, please?',status:'Published'}];
   let next=null; // next response for a write call
   const location={};const asked=[];let answer=true;
   const context=vm.createContext({console,AbortController,setTimeout:()=>0,clearTimeout(){},location,
@@ -50,11 +50,25 @@ async function page(){
   assert.equal(p.el('error-target_words').textContent,'Add at least one vocabulary word.');
   assert.doesNotMatch(p.el('scenario').className,/field-error/);
 
+  // US-24: an opening line with words outside the lists -> its own field goes red
+  p.el('target_words').value='room, key';p.el('opening_line').value='Hello! Is your suitcase heavy?';
+  p.respond({status:400,json:{error:{code:'INVALID_FIELDS',message:'Fix the highlighted fields.',fields:{opening_line:'These words are not in the vocabulary or the shared beginner list: suitcase, heavy.'}}}});
+  await p.el('lesson-form').onsubmit({preventDefault(){}});
+  assert.equal(p.calls.at(-1).body.opening_line,'Hello! Is your suitcase heavy?');
+  assert.match(p.el('opening_line').className,/field-error/);
+  assert.match(p.el('error-opening_line').textContent,/suitcase, heavy/);
+
   // fixed and saved -> draft row with Edit + Publish, old error cleared
-  p.el('target_words').value='room, key';
-  const draft={id:7,scenario:'Checking into a Hotel',grammar_goal:'I have a ...',turn_limit:6,target_words:['room','key'],status:'Draft'};
+  p.el('opening_line').value='Hello! Here is your key.';
+  const draft={id:7,scenario:'Checking into a Hotel',grammar_goal:'I have a ...',turn_limit:6,target_words:['room','key'],opening_line:'Hello! Here is your key.',status:'Draft'};
   p.respond({status:201,lesson:draft});
   await p.el('lesson-form').onsubmit({preventDefault(){}});
+  assert.equal(p.calls.at(-2).body.opening_line,'Hello! Here is your key.');
+  assert.doesNotMatch(p.el('opening_line').className,/field-error/);
+  assert.equal(p.el('opening_line').value,''); // form reset after save
+  assert.ok(texts(p.el('lesson-list')).includes('Opening line: Hello! Here is your key.'));
+  // customs has no curator line, the list shows the one learners hear
+  assert.ok(texts(p.el('lesson-list')).includes('Opening line: Hello! Can I see your passport, please?'));
   assert.doesNotMatch(p.el('target_words').className,/field-error/);
   assert.equal(p.el('error-target_words').textContent,'');
   assert.match(p.el('curator-status').textContent,/Draft saved/);
@@ -65,6 +79,7 @@ async function page(){
   // edit fills the form and the next save is a PATCH
   buttons[0].onclick();
   assert.equal(p.el('scenario').value,'Checking into a Hotel');assert.equal(p.el('target_words').value,'room, key');
+  assert.equal(p.el('opening_line').value,'Hello! Here is your key.');
   p.respond({status:200,lesson:{...draft,turn_limit:8}});
   p.el('turn_limit').value='8';
   await p.el('lesson-form').onsubmit({preventDefault(){}});
@@ -87,6 +102,16 @@ async function page(){
   await q.el('lesson-list').querySelectorAll()[1].onclick();
   assert.equal(q.el('curator-error').textContent,'This lesson was already published.');
   assert.equal(q.el('curator-error').hidden,false);
+
+  // US-24: publish refused because of the opening line -> the box names the words
+  const o=await page();
+  o.el('scenario').value='Hotel';o.el('grammar_goal').value='x';o.el('target_words').value='room';o.el('turn_limit').value='5';
+  o.respond({status:201,lesson:{id:12,scenario:'Hotel',grammar_goal:'x',turn_limit:5,target_words:['room'],opening_line:'Hello! Where is the elevator?',status:'Draft'}});
+  await o.el('lesson-form').onsubmit({preventDefault(){}});
+  o.respond({status:400,json:{error:{code:'INVALID_FIELDS',message:'Fix the highlighted fields.',fields:{opening_line:'These words are not in the vocabulary or the shared beginner list: elevator.'}}}});
+  await o.el('lesson-list').querySelectorAll()[1].onclick();
+  assert.match(o.el('curator-error').textContent,/Can't publish "Hotel"\..*elevator/);
+  assert.equal(o.el('curator-error').hidden,false);
 
   // review fix: publish while the same lesson is open in the form -> nothing published, asks to save first
   const e=await page();
