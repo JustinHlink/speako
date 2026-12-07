@@ -33,6 +33,8 @@ urlpatterns = [
     # curator (US-19)
     path('api/curator/lessons/', curator.lessons),
     path('api/curator/lessons/<int:lesson_id>/', curator.lesson_detail),
+    path('api/curator/lessons/<int:lesson_id>/test/', curator.lesson_test),
+    path('api/curator/lessons/<int:lesson_id>/test/review/', curator.review_turn),
     path('api/curator/lessons/<int:lesson_id>/publish/', curator.publish),
     
     #US-03

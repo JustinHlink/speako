@@ -151,6 +151,9 @@
       pub.onclick = () => publish(lesson, pub);
       actions.append(edit, pub);
       box.append(actions);
+      if (globalThis.SpeakoLessonTest) {
+        box.append(SpeakoLessonTest.panel(lesson, api, () => editingId === lesson.id));
+      }
     } else {
       box.append(correctionPanel(lesson));
     }
