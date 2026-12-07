@@ -63,6 +63,7 @@
     closeBtn.onclick = () => { summaryPanel.hidden = true; summaryPanel.replaceChildren(); };
     top.append(heading, closeBtn);
     summaryPanel.append(top);
+    globalThis.SpeakoSummaryComparison?.append(summaryPanel, data.comparison);
 
     for (const [label, list] of [['Target words you used', data.used || []], ['Words to try next time', data.unused || []]]) {
       const h = document.createElement('h3');
