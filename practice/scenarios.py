@@ -1,6 +1,8 @@
 """Presentation and role instructions for the two fixed English scenarios."""
 RESTAURANT = 'Ordering at a Restaurant'
 CUSTOMS = 'Passing Customs'
+# used when a curator lesson has no opening line of its own
+DEFAULT_OPENING = 'Hello! Welcome. What would you like today?'
 
 def details(lesson):
     title = lesson.scenario if lesson else RESTAURANT
@@ -22,6 +24,6 @@ def details(lesson):
             'role_instructions': 'Act as a restaurant waiter. For an accepted order, acknowledge it and ask one simple question about food, a drink, or the bill.'
         }
     return {'goal': lesson.grammar_goal if lesson else '', 'partner': 'Your conversation partner',
-            'speaker': 'PARTNER', 'opening': 'Hello! Welcome. What would you like today?',
+            'speaker': 'PARTNER', 'opening': (lesson.opening_line if lesson else '') or DEFAULT_OPENING,
             'context_title': 'Practice focus', 'context_items': [],
             'role_instructions': 'Keep all questions relevant to the selected scenario.'}

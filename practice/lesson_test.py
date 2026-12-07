@@ -17,7 +17,8 @@ MAX_TEST_LINES = 6
 def signature(lesson):
     lesson_words = sorted(lesson.words.values_list('word', flat=True))
     allowed = sorted(vocabulary.allowed_words(lesson))
-    config = [lesson.scenario, lesson.grammar_goal, lesson.turn_limit, lesson_words, allowed]
+    config = [lesson.scenario, lesson.grammar_goal, lesson.turn_limit, lesson_words, allowed,
+              lesson.opening_line]
     return hashlib.sha256(json.dumps(config).encode()).hexdigest()
 
 

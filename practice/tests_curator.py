@@ -1,5 +1,6 @@
 from django.test import TestCase, Client
-from .models import User, Lesson
+from . import scenarios
+from .models import User, Lesson, LessonAttempt, LessonWord
 
 # US-19 tests. curator page + K01-K04 from the sprint 2 interface table
 
@@ -215,3 +216,103 @@ class CuratorPageTests(TestCase):
         # the hint should say how words get cleaned up (London's review on #24)
         self.assertContains(page, 'Hyphenated words are split into separate words')
         self.assertContains(page, 'numbers are left out')
+        self.assertContains(page, 'id="opening_line"')
+
+
+# US-24, the curator writes the partner's first line
+HOTEL_OPENING = 'Hello! Do you have a room for the night?'
+
+
+class CuratorOpeningLineTests(TestCase):
+    def setUp(self):
+        self.curator = User.objects.create_user(username='cur', role='Curator')
+        self.learner = User.objects.create_user(username='lea', role='Learner')
+        self.client.force_login(self.curator)
+
+    def save(self, **changes):
+        return self.client.post('/api/curator/lessons/', {**HOTEL, **changes}, content_type='application/json')
+
+    def start_as_learner(self, lesson_id):
+        self.assertEqual(self.client.post(f'/api/curator/lessons/{lesson_id}/publish/').status_code, 200)
+        self.client.force_login(self.learner)
+        return self.client.post('/api/start/', {'lesson_id': lesson_id}, content_type='application/json')
+
+    def test_saves_and_lists_opening_line(self):
+        res = self.save(opening_line='  Hello!   Do you have\n a room for the night?  ')
+        self.assertEqual(res.status_code, 201)
+        # extra spaces and the newline get squashed
+        self.assertEqual(res.json()['lesson']['opening_line'], HOTEL_OPENING)
+        listed = self.client.get('/api/curator/lessons/').json()['lessons']
+        self.assertEqual([l['opening_line'] for l in listed if l['scenario'] == HOTEL['scenario']], [HOTEL_OPENING])
+
+    def test_learner_gets_the_curator_opening(self):
+        lesson_id = self.save(opening_line=HOTEL_OPENING).json()['lesson']['id']
+        res = self.start_as_learner(lesson_id)
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()['attempt']['opening'], HOTEL_OPENING)
+        attempt = LessonAttempt.objects.get(learner=self.learner, status='In progress')
+        self.assertEqual(attempt.opening_line, HOTEL_OPENING)
+        # the AI reply and the help buttons read the opening from here too
+        self.assertEqual(scenarios.details(Lesson.objects.get(pk=lesson_id))['opening'], HOTEL_OPENING)
+
+    def test_empty_opening_uses_default(self):
+        res = self.save()  # no opening_line at all
+        self.assertEqual(res.json()['lesson']['opening_line'], '')
+        lesson_id = res.json()['lesson']['id']
+        self.assertEqual(self.save(scenario='Blank line', opening_line='   ').json()['lesson']['opening_line'], '')
+        self.assertEqual(self.start_as_learner(lesson_id).json()['attempt']['opening'], scenarios.DEFAULT_OPENING)
+
+    def test_outside_words_blocked(self):
+        before = Lesson.objects.count()
+        res = self.save(opening_line='Hello! Is your suitcase heavy?')
+        self.assertEqual(res.status_code, 400)
+        message = res.json()['error']['fields']['opening_line']
+        self.assertIn('suitcase', message)
+        self.assertIn('heavy', message)
+        self.assertNotIn('hello', message)  # shared beginner word, so it's fine
+        self.assertEqual(Lesson.objects.count(), before)
+        # adding the words to the vocabulary fixes it
+        res = self.save(target_words='room, key, night, suitcase, heavy', opening_line='Hello! Is your suitcase heavy?')
+        self.assertEqual(res.status_code, 201)
+
+    def test_too_long_or_no_words_blocked(self):
+        res = self.save(opening_line='room ' * 50)
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('200 characters', res.json()['error']['fields']['opening_line'])
+        res = self.save(opening_line='?!')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('opening_line', res.json()['error']['fields'])
+
+    def test_edit_changes_opening_and_rechecks_words(self):
+        lesson_id = self.save(opening_line=HOTEL_OPENING).json()['lesson']['id']
+        url = f'/api/curator/lessons/{lesson_id}/'
+        res = self.client.patch(url, {**HOTEL, 'opening_line': 'Hello! Here is your key.'}, content_type='application/json')
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(Lesson.objects.get(pk=lesson_id).opening_line, 'Hello! Here is your key.')
+        # taking "key" out of the words makes the same line fail
+        res = self.client.patch(url, {**HOTEL, 'target_words': 'room, night', 'opening_line': 'Hello! Here is your key.'},
+                                content_type='application/json')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('key', res.json()['error']['fields']['opening_line'])
+        self.assertEqual(Lesson.objects.get(pk=lesson_id).opening_line, 'Hello! Here is your key.')
+
+    def test_publish_rechecks_opening(self):
+        # a draft that got a bad line some other way still can't go on the map
+        lesson = Lesson.objects.create(scenario='Old draft', grammar_goal='Greetings', turn_limit=5,
+                                       opening_line='Hello! Where is the elevator?')
+        LessonWord.objects.create(lesson=lesson, word='room')
+        res = self.client.post(f'/api/curator/lessons/{lesson.id}/publish/')
+        self.assertEqual(res.status_code, 400)
+        self.assertIn('elevator', res.json()['error']['fields']['opening_line'])
+        lesson.refresh_from_db()
+        self.assertEqual(lesson.status, 'Draft')
+
+    def test_fixed_lessons_keep_their_openings(self):
+        restaurant = Lesson.objects.get(scenario=scenarios.RESTAURANT)
+        customs = Lesson.objects.get(scenario=scenarios.CUSTOMS)
+        self.assertEqual(scenarios.details(restaurant)['opening'], 'Hello! Welcome. What would you like today?')
+        self.assertEqual(scenarios.details(customs)['opening'], 'Hello! Can I see your passport, please?')
+        # the curator list shows the line learners hear, not "default"
+        listed = {l['scenario']: l for l in self.client.get('/api/curator/lessons/').json()['lessons']}
+        self.assertEqual(listed[scenarios.CUSTOMS]['opening'], 'Hello! Can I see your passport, please?')
+        self.assertEqual(listed[scenarios.CUSTOMS]['opening_line'], '')

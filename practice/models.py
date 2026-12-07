@@ -29,6 +29,8 @@ class Lesson(models.Model):
         default=5
     )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Draft')
+    # US-24, first line the partner says. empty = the default line in scenarios.py
+    opening_line = models.CharField(max_length=200, blank=True, default='')
 
     def __str__(self):
         return f"{self.scenario} [{self.status}]"
