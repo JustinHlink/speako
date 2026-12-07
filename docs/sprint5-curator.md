@@ -52,9 +52,12 @@ when a learner starts the lesson. It's optional, empty means
   list. Save and Publish both say which words are missing. This matters because
   /api/start/ refuses a lesson whose opening has outside words, so without the
   check a published lesson could be impossible to start.
-- it's stored on Lesson.opening_line (migration 0007). scenarios.details() hands
-  it out, so the AI reply, Hint/Translate and the attempt all use the same line.
-  Restaurant and Passing Customs keep their own openings.
+- it's stored on Lesson.opening_line (migration 0008, after US-20's 0007).
+  scenarios.details() hands it out, so the AI reply, Hint/Translate, the attempt
+  and the US-20 test run all use the same line. Restaurant and Passing Customs
+  keep their own openings.
+- the line is part of the US-20 test signature, so changing it means the draft
+  has to be tested again before publish (if it was tested before)
 
 manual check: make a draft with words `room, key, night` and the line
 "Hello! Is your suitcase heavy?" -> Save says suitcase and heavy aren't in the
@@ -63,6 +66,7 @@ then start it as learner1. The partner opens with that line.
 
 ## tests
 
-- `python manage.py test` (21 US-19 tests + 8 US-24 tests in practice/tests_curator.py)
+- `python manage.py test` (21 US-19 tests + 8 US-24 tests in practice/tests_curator.py,
+  and the opening line one in tests_lesson_test.py)
 - node practice/tests_curator_page.cjs, plus the curator redirect case in
   tests_learning_map_page.cjs
