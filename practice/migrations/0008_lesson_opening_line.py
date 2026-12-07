@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('practice', '0006_flag_review_correction'),
+        ('practice', '0007_lessontest'),
     ]
 
     operations = [
