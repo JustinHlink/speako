@@ -86,6 +86,20 @@ class LessonTestRunTests(TestCase):
         self.run_test('I want a coffee.')
         self.assertEqual(self.publish().status_code, 200)
 
+    @patch('practice.providers.reply', return_value=reply('Here is your coffee.'))
+    def test_changing_the_opening_line_asks_for_a_new_test(self, generate):
+        # US-24, the test run uses the opening line so changing it makes the old test stale
+        self.run_test('I want a coffee.')
+        edit = {'scenario': 'Buying Coffee', 'grammar_goal': 'Polite requests', 'turn_limit': 5,
+                'target_words': 'coffee, tea, milk, cup', 'opening_line': 'Hello! Do you have a cup?'}
+        self.assertEqual(self.client.patch(f'/api/curator/lessons/{self.lesson.id}/', edit,
+                                           content_type='application/json').status_code, 200)
+        self.assertFalse(self.client.get(self.url()).json()['test']['current'])
+        self.assertEqual(self.publish().status_code, 409)
+        self.run_test('I want a coffee.')
+        self.assertIn('Hello! Do you have a cup?', generate.call_args.args[0][0]['text'])
+        self.assertEqual(self.publish().status_code, 200)
+
     def test_publishing_without_a_test_still_works(self):
         self.assertEqual(self.publish().status_code, 200)
 
