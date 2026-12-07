@@ -2,7 +2,7 @@
 
 **For instructors:** start with the [step-by-step demo guide](docs/teacher-run.md): download, Windows/macOS setup, API configuration, login credentials and the complete walkthrough.
 
-**Local demo login:** `learner1` / `SpeakoDemo2026!` after the setup below. Use `learner2` with the same password for account isolation, and `reviewer1` for the reviewer page.
+**Local demo login:** `learner1` / `SpeakoDemo2026!` after the setup below. Use `learner2` with the same password for account isolation, and `reviewer1` for the reviewer page, and `curator1` for the curator page.
 
 Speako is a web app for beginner English learners. A learner signs in, starts a lesson and holds a short spoken conversation with an AI partner. The partner stays inside the lesson's word list and corrects important mistakes, and the lesson ends with a summary of the words used and the corrections made.
 
@@ -207,8 +207,8 @@ For a lasting copy, use a paid plan with a persistent disk or a hosted database.
 
 ## Submission and demo version
 
-For assessment, use the fixed tag `submission-sprint3-2026-11-04-r3` after it is
-published, or the exact commit linked in the submission document. New work goes
+For assessment, use the fixed tag `submission-final-2026-12-08`, or the exact
+commit linked in the submission document. New work goes
 through develop; tested submission changes are merged into main.
 Do not move an existing submission tag. A new checkout needs the setup above
 and a private local .env.
@@ -265,5 +265,22 @@ document.
 
 Reviewer accounts can use `/review/` to inspect flagged responses and record
 Acceptable or Incorrect decisions. Sign in as reviewer1 with the demo password.
-Learner and Curator access is denied. The Curator web interface is not
-implemented. See [Reviewer checks](docs/sprint4-reviewer.md).
+Learner and Curator access is denied. An Incorrect decision needs a one-sentence
+reason and a corrected reply, which the learner and curator then see. See
+[Reviewer checks](docs/sprint4-reviewer.md).
+
+## Curator pages and learner help (final sprint)
+
+Curator accounts land on `/curator/` after signing in. A curator writes a lesson
+(scenario, grammar goal, words, turn limit and an optional opening line), saves
+it as a draft, can run a test conversation of up to six learner lines against
+the AI, and publishes it to the learning map. Publishing is blocked while the
+last test shows words outside the lesson lists, unmarked or failed off-topic
+turns, or lesson changes since the test. `/curator/analytics/` shows each
+published lesson's completion and drop-off rates and labels lessons below the
+difficulty threshold as Difficult. See [Curator checks](docs/sprint5-curator.md).
+
+During a lesson, learners can use Hint for a suggested answer in the lesson's
+words and Translate for the partner's latest line. Neither adds a turn. When a
+learner finishes a lesson again, the summary compares the previous and current
+target-word scores.
