@@ -1,11 +1,12 @@
 from django.urls import path
-from practice import views, reviewer, curator
+from practice import views, reviewer, curator, analytics
 
 urlpatterns = [
     path('', views.home),
     path('map/', views.map_page),
     path('review/', reviewer.page),
     path('curator/', curator.page),
+    path('curator/analytics/', analytics.page),
 
     path('api/auth/login/', views.api_login),
     path('api/auth/logout/', views.api_logout),
@@ -32,5 +33,10 @@ urlpatterns = [
     # curator (US-19)
     path('api/curator/lessons/', curator.lessons),
     path('api/curator/lessons/<int:lesson_id>/', curator.lesson_detail),
+    path('api/curator/lessons/<int:lesson_id>/test/', curator.lesson_test),
+    path('api/curator/lessons/<int:lesson_id>/test/review/', curator.review_turn),
     path('api/curator/lessons/<int:lesson_id>/publish/', curator.publish),
+    
+    #US-03
+    path('api/curator/analytics/', analytics.stats),
 ]

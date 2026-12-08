@@ -8,9 +8,11 @@ from django.shortcuts import render
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_http_methods
 
+from . import scenarios
 from .lesson import words
-from .models import Flag, Lesson, LessonWord
-from .views import body, require_role
+from .lesson_test import lesson_test, lock_draft, publish_problem, review_turn
+from .models import Flag, Lesson, LessonWord, SharedBeginnerWord
+from .views import body, error, require_role
 
 
 @require_GET
@@ -49,6 +51,9 @@ def clean_lesson(data, lesson_id=None):
     goal = goal.strip() if isinstance(goal, str) else ''
     turn_limit = data.get('turn_limit')
     target_words = split_words(data.get('target_words'))
+    opening = data.get('opening_line')
+    # one line, so newlines and double spaces just become single spaces
+    opening = ' '.join(opening.split()) if isinstance(opening, str) else ''
 
     if not scenario:
         errors['scenario'] = 'Add a scenario.'
@@ -70,9 +75,36 @@ def clean_lesson(data, lesson_id=None):
     # type() on purpose, True is an int in python
     if type(turn_limit) is not int or not 5 <= turn_limit <= 30:
         errors['turn_limit'] = 'Turn limit must be a whole number from 5 to 30.'
+    opening_error = check_opening(opening, target_words)
+    if opening_error:
+        errors['opening_line'] = opening_error
 
-    clean = {'scenario': scenario, 'grammar_goal': goal, 'turn_limit': turn_limit, 'target_words': target_words}
+    clean = {'scenario': scenario, 'grammar_goal': goal, 'turn_limit': turn_limit, 'target_words': target_words,
+             'opening_line': opening}
     return clean, errors
+
+
+def check_opening(opening, target_words):
+    # US-24. start_lesson refuses a lesson whose opening has words outside the lists,
+    # so catch it here or the lesson gets published and nobody can start it
+    if not opening:
+        return None
+    if len(opening) > 200:
+        return 'Keep the opening line to 200 characters or less.'
+    line_words = words(opening)
+    if not line_words:
+        return 'Write the opening line with words, or leave it empty.'
+    if not target_words:
+        return None  # the words box already has an error, check again once it's filled in
+    allowed = set(target_words) | set(SharedBeginnerWord.objects.values_list('word', flat=True))
+    outside = []
+    for w in line_words:
+        if w not in allowed and w not in outside:
+            outside.append(w)
+    if outside:
+        return ('These words are not in the vocabulary or the shared beginner list: ' + ', '.join(outside)
+                + '. Add them to the vocabulary or change the line.')
+    return None
 
 
 def lesson_json(lesson):
@@ -82,6 +114,9 @@ def lesson_json(lesson):
         'grammar_goal': lesson.grammar_goal,
         'turn_limit': lesson.turn_limit,
         'target_words': list(lesson.words.order_by('id').values_list('word', flat=True)),
+        'opening_line': lesson.opening_line,
+        # what learners actually hear, restaurant and customs have their own line
+        'opening': scenarios.details(lesson)['opening'],
         'status': lesson.status,
     }
 
@@ -99,7 +134,8 @@ def lessons(request):
         return field_errors(errors)
     with transaction.atomic():
         lesson = Lesson.objects.create(scenario=clean['scenario'], grammar_goal=clean['grammar_goal'],
-                                       turn_limit=clean['turn_limit'], status='Draft')
+                                       turn_limit=clean['turn_limit'], opening_line=clean['opening_line'],
+                                       status='Draft')
         for w in clean['target_words']:
             LessonWord.objects.create(lesson=lesson, word=w)
     return JsonResponse({'lesson': lesson_json(lesson)}, status=201)
@@ -137,7 +173,8 @@ def lesson_detail(request, lesson_id):
     with transaction.atomic():
         # only write if it's still a draft, another tab might have published it meanwhile
         changed = Lesson.objects.filter(pk=lesson.pk, status='Draft').update(
-            scenario=clean['scenario'], grammar_goal=clean['grammar_goal'], turn_limit=clean['turn_limit'])
+            scenario=clean['scenario'], grammar_goal=clean['grammar_goal'], turn_limit=clean['turn_limit'],
+            opening_line=clean['opening_line'])
         if changed:
             lesson.words.all().delete()
             for w in clean['target_words']:
@@ -161,15 +198,15 @@ def publish(request, lesson_id):
     if lesson is None:
         return not_found()
     with transaction.atomic():
-        errors = {}
-        if lesson.status == 'Draft':
-            clean, errors = clean_lesson(lesson_json(lesson), lesson.id)
-        # filter on Draft so two tabs can't both publish it
-        done = not errors and Lesson.objects.filter(pk=lesson.pk, status='Draft').update(status='Published')
-    if errors:
-        return field_errors(errors)
-    if not done:
-        return JsonResponse({'error': {'code': 'ALREADY_PUBLISHED',
-                                       'message': 'This lesson was already published.'}}, status=409)
-    lesson.refresh_from_db()
+        if not lock_draft(lesson_id):
+            return error(409, 'ALREADY_PUBLISHED', 'This lesson was already published.')
+        lesson.refresh_from_db()
+        test_problem = publish_problem(lesson)
+        if test_problem:
+            return error(409, 'TEST_REQUIRED', test_problem)
+        _, errors = clean_lesson(lesson_json(lesson), lesson.id)
+        if errors:
+            return field_errors(errors)
+        lesson.status = 'Published'
+        lesson.save(update_fields=['status'])
     return JsonResponse({'lesson': lesson_json(lesson)})

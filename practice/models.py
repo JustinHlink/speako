@@ -29,6 +29,8 @@ class Lesson(models.Model):
         default=5
     )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Draft')
+    # US-24, first line the partner says. empty = the default line in scenarios.py
+    opening_line = models.CharField(max_length=200, blank=True, default='')
 
     def __str__(self):
         return f"{self.scenario} [{self.status}]"
@@ -163,3 +165,10 @@ class ApiUsage(models.Model):
     
     started_at = models.DateTimeField(auto_now_add=True)
     finished_at = models.DateTimeField(null=True, blank=True)
+
+class LessonTest(models.Model):
+    lesson = models.ForeignKey(Lesson, on_delete=models.CASCADE, related_name='tests')
+    script = models.TextField()
+    signature = models.CharField(max_length=64)
+    turns = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)

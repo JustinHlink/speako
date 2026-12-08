@@ -84,6 +84,7 @@ function summary() {
   const h=document.createElement('h3');h.textContent='Corrections from this lesson';panel.append(h);
   if(!data.corrections.length){const p=document.createElement('p');p.textContent='No corrections were made during this lesson.';panel.append(p);}
   for(const c of data.corrections){const p=document.createElement('p');p.textContent=`You said: ${c.original}\n${c.explanation}\nTry: ${c.example}`;p.style.whiteSpace='pre-wrap';panel.append(p);}
+  globalThis.SpeakoSummaryComparison?.append(panel, data.comparison);
 }
 async function loadMap() {
   if (globalThis.SpeakoMap) await SpeakoMap.load(async lesson => {

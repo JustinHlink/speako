@@ -1,8 +1,8 @@
 # Speako: instructor demo setup
 
-Submission version: **submission-sprint4-2026-11-18**
+Submission version: **submission-final-2026-12-08**
 
-Speako runs on your own computer. The GitHub page holds the source code, not a hosted app. This tag holds the tested Sprint 4 version, which adds the one-step setup, the customs lesson, reply flags and the reviewer page. The Sprint 3 tag `submission-sprint3-2026-11-04-r3` stays unchanged.
+Speako runs on your own computer. The GitHub page holds the source code, not a hosted app. This tag holds the tested final version. Since Sprint 4 it adds the learning map, the curator page (write, test and publish lessons, with lesson analytics), Hint and Translate during a lesson, reviewer corrections that the learner and curator see, and a score comparison when a learner finishes a lesson again. Earlier submission tags stay unchanged.
 
 ## 1. Requirements
 
@@ -14,12 +14,12 @@ Speako runs on your own computer. The GitHub page holds the source code, not a h
 
 ## 2. Download this version
 
-**Without Git:** download the [submission ZIP file](https://github.com/JustinHlink/speako/archive/refs/tags/submission-sprint4-2026-11-18.zip) and extract it. Open the folder that contains `manage.py`, `setup.bat` and `setup.sh`.
+**Without Git:** download the [submission ZIP file](https://github.com/JustinHlink/speako/archive/refs/tags/submission-final-2026-12-08.zip) and extract it. Open the folder that contains `manage.py`, `setup.bat` and `setup.sh`.
 
 **With Git:**
 
 ```text
-git clone --branch submission-sprint4-2026-11-18 https://github.com/JustinHlink/speako.git speako-demo
+git clone --branch submission-final-2026-12-08 https://github.com/JustinHlink/speako.git speako-demo
 cd speako-demo
 ```
 
@@ -57,7 +57,7 @@ The setup in step 3 already did this. It creates or resets these local accounts:
 | `learner1` | `SpeakoDemo2026!` | Learner | Main walkthrough |
 | `learner2` | `SpeakoDemo2026!` | Learner | Separate account progress |
 | `reviewer1` | `SpeakoDemo2026!` | Reviewer | Reviewer page for flagged replies |
-| `curator1` | `SpeakoDemo2026!` | Curator | Shows that a Curator cannot open the reviewer page |
+| `curator1` | `SpeakoDemo2026!` | Curator | Curator page: write, test and publish lessons, and lesson analytics |
 
 These are local demo accounts, not GitHub or API credentials. They exist on your computer only after the setup. Running the setup again resets the demo passwords without creating duplicates. For a different password, set `SPEAKO_DEMO_PASSWORD` (8 or more characters) before you run the setup.
 
@@ -83,12 +83,12 @@ bash start.sh
 
 Open http://127.0.0.1:8001/ and use the same demo accounts. Press Ctrl+C to stop.
 
-If Python is missing, install Python 3.12 from [python.org](https://www.python.org/downloads/) or run `brew install python@3.12` on macOS. On Ubuntu or Debian, run `sudo apt install python3 python3-venv`. The Windows setup was tested on our computers. The macOS and Linux script has not yet been run on a Mac.
+If Python is missing, install Python 3.12 from [python.org](https://www.python.org/downloads/) or run `brew install python@3.12` on macOS. On Ubuntu or Debian, run `sudo apt install python3 python3-venv`. The setup was tested on Windows and on a Mac.
 
 ## 7. Complete demo walkthrough
 
-1. Sign in at the top of the page with **learner1 / SpeakoDemo2026!**.
-2. Under **Choose a lesson**, select **Ordering at a Restaurant**. Look at its goal and target words.
+1. Sign in at the top of the page with **learner1 / SpeakoDemo2026!**. The learning map opens.
+2. On the learning map, click **Start lesson →** (or **Practice again →**) on **Ordering at a Restaurant**. Look at its goal and target words.
 3. Click **Start practice** or **Start new practice** and listen to the waiter. You can practise a completed lesson again.
 4. Click **Repeat slower**. The latest waiter line plays again more slowly, and no turn is added.
 5. Click **Record answer**, allow the microphone, speak, then click **Stop recording**. Recording also stops by itself after 30 seconds.
@@ -99,7 +99,14 @@ If Python is missing, install Python 3.12 from [python.org](https://www.python.o
 10. Sign out and sign in again as learner1. The lesson is still Completed. Click **View last summary** to open the saved result again.
 11. Select **Passing Customs**. The partner is now a customs officer, and the target words include passport, holiday, stay, days, bag and declare. The restaurant progress does not change.
 12. Sign out and sign in as **learner2 / SpeakoDemo2026!**. A new learner2 has its own progress, not learner1's. An account that was used for practice before may already have attempts.
-13. Sign out and sign in as **reviewer1 / SpeakoDemo2026!**. The reviewer page opens at `/review/` and shows the reply flagged in step 8. Mark it **Acceptable** or **Incorrect**. A learner or curator who opens `/review/` is refused.
+13. Sign out and sign in as **reviewer1 / SpeakoDemo2026!**. The reviewer page opens at `/review/` and shows the reply flagged in step 8. Mark it **Acceptable**, or mark it **Incorrect** with a one-sentence reason and a corrected reply that differs from the original. A learner or curator who opens `/review/` is refused.
+14. Sign in as **learner1** again and click **View last summary** on Ordering at a Restaurant. If you marked the reply Incorrect, it shows **Reviewed: incorrect** with the corrected reply.
+15. Click **Practice again →** on Ordering at a Restaurant. Before the waiter speaks, **Hint** and **Translate** are off. After the opening line, choose a language and click **Translate**: the translation appears under the line. Click **Hint**: a suggested answer that uses only lesson words appears. Neither adds a turn.
+16. Finish this second attempt. The summary now shows **Compare with your last completed attempt**, with the previous and current target-word scores side by side.
+17. Sign out and sign in as **curator1**. The curator page opens. Try to save a lesson with an empty word list or a turn limit of 4: saving is blocked and the field is highlighted. Then fill in the scenario, grammar goal, words, a turn limit of 5 and an optional opening line, and save it as a draft.
+18. Under the draft, open **Test conversation**, write up to six learner lines and click **Run test**. Each AI reply appears, with words outside the lesson lists highlighted. Mark any off-topic turn **Pass** or **Fail**. **Publish** is blocked while the test shows outside words, unmarked or failed off-topic turns, or lesson changes since the test. Each test line uses one AI call.
+19. Publish the draft. learner1's learning map now shows the lesson, and the partner opens with its opening line, or the default greeting if that field was left empty.
+20. On the curator page, click **Lesson analytics**. Each published lesson shows its completion and drop-off rates. Lessons below the difficulty threshold (60% by default) are labeled **Difficult**, and **Sort by** lists them by drop-off rate. Back on the curator page, **Reviewer corrections** under a published lesson lists the replies marked Incorrect, with the reason and corrected reply.
 
 Possible answers, depending on the partner's question:
 
@@ -161,6 +168,6 @@ macOS / Linux:
 for f in practice/tests_*.cjs; do node "$f"; done
 ```
 
-The Sprint 4 version passed 164 Django tests and all nine frontend test files. The tests fake the speech services and the AI replies and ignore the keys in `.env`, so they make no API calls. A live check with a real voice used Groq for speech and Claude Haiku for the replies. The Sprint 3 checks are in [validation details](submission-validation.md).
+The final version passed 237 Django tests and all 14 frontend test files. The tests fake the speech services and the AI replies and ignore the keys in `.env`, so they make no API calls. A live check with a real voice used Groq for speech and Claude Haiku for the replies. The Sprint 3 checks are in [validation details](submission-validation.md).
 
 Provider uptime and the suggested timing targets are not guaranteed. Check the real microphone and voice playback on the presentation computer.

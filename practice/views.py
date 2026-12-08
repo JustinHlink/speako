@@ -50,9 +50,16 @@ def saved_summary(attempt):
     except LessonSummary.DoesNotExist:
         return None
     corrections = Correction.objects.filter(turn__attempt=attempt).select_related('turn').order_by('turn__turn_number')
-    return {'used': summary.words_used, 'unused': summary.words_not_used,
-            'corrections': [{'original': c.turn.learner_text, 'explanation': c.explanation,
-                             'example': c.corrected_example} for c in corrections]}
+    result = {'used': summary.words_used, 'unused': summary.words_not_used,
+              'corrections': [{'original': c.turn.learner_text, 'explanation': c.explanation,
+                               'example': c.corrected_example} for c in corrections]}
+    previous = progress.previous_completed_summary(attempt)
+    if previous:
+        previous_score = progress.vocabulary_score(previous)
+        current_score = progress.vocabulary_score(summary)
+        if previous_score and current_score:
+            result['comparison'] = {'previous': previous_score, 'current': current_score}
+    return result
 
 
 def save_summary(attempt):
