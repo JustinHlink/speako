@@ -87,8 +87,8 @@ If Python is missing, install Python 3.12 from [python.org](https://www.python.o
 
 ## 7. Complete demo walkthrough
 
-1. Sign in at the top of the page with **learner1 / SpeakoDemo2026!**.  The learning map opens.
-2. 2. On the learning map, click **Start lesson →** (or **Practice again →**) on **Ordering at a Restaurant**. Look at its goal and target words.
+1. Sign in at the top of the page with **learner1 / SpeakoDemo2026!**. The learning map opens.
+2. On the learning map, click **Start lesson →** (or **Practice again →**) on **Ordering at a Restaurant**. Look at its goal and target words.
 3. Click **Start practice** or **Start new practice** and listen to the waiter. You can practise a completed lesson again.
 4. Click **Repeat slower**. The latest waiter line plays again more slowly, and no turn is added.
 5. Click **Record answer**, allow the microphone, speak, then click **Stop recording**. Recording also stops by itself after 30 seconds.

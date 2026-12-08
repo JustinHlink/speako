@@ -2,7 +2,7 @@
 
 **For instructors:** start with the [step-by-step demo guide](docs/teacher-run.md): download, Windows/macOS setup, API configuration, login credentials and the complete walkthrough.
 
-**Local demo login:** `learner1` / `SpeakoDemo2026!` after the setup below. Use `learner2` with the same password for account isolation, and `reviewer1` for the reviewer page, and `curator1` for the curator page.
+**Local demo login:** `learner1` / `SpeakoDemo2026!` after the setup below. Use `learner2` with the same password for account isolation, `reviewer1` for the reviewer page, and `curator1` for the curator page.
 
 Speako is a web app for beginner English learners. A learner signs in, starts a lesson and holds a short spoken conversation with an AI partner. The partner stays inside the lesson's word list and corrects important mistakes, and the lesson ends with a summary of the words used and the corrections made.
 
