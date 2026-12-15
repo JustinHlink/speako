@@ -5,6 +5,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Speako · English practice</title>
   <link rel="stylesheet" href="{% static 'practice/app.css' %}">
+  <link rel="stylesheet" href="{% static 'practice/practice-controls.css' %}">
   <style>
     .message.reviewer-incorrect {
       background: rgba(225, 55, 55, 0.14);
@@ -39,7 +40,7 @@
   <script defer src="{% static 'practice/app.js' %}"></script>
 </head>
 <body>
-  <header><a class="brand" href="/">speako<span class="brand-dot">●</span></a><span class="header-label">English speaking practice</span><a href="/map/" class="secondary" style="margin-left:auto;text-decoration:none;padding:7px 14px;border-radius:9px;font-size:13px;font-weight:600;">← Learning map</a><span class="local-badge" style="margin-left:10px;">Local practice</span></header>
+  <header class="practice-header"><a class="brand" href="/">speako<span class="brand-dot">●</span></a><span class="header-label">English speaking practice</span><a href="/map/" class="secondary practice-action practice-navigation">← Learning map</a><span class="local-badge" style="margin-left:10px;">Local practice</span></header>
   <main>
     <div class="intro"><div><p class="eyebrow">ONE SMALL CONVERSATION. MORE CONFIDENCE.</p><h1>Let's practice a conversation.</h1><p class="subtitle">Choose a lesson and practice English, one turn at a time.</p></div><div class="timing" id="time-page_ready">Page ready · — / target ≤ 1.5 s</div></div>
     <section class="setup" aria-label="Account">
@@ -49,8 +50,8 @@
         <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
         <button type="submit" class="secondary">Sign in</button>
       </form>
-      {% if user.is_authenticated and user.role == "Reviewer" %}<p><a href="/review/">Open review queue</a></p>{% endif %}
-      {% if user.is_authenticated and user.role == "Learner" %}<p><a href="/map/">Open learning map</a></p>{% endif %}
+      {% if user.is_authenticated and user.role == "Reviewer" %}<p><a href="/review/" class="secondary practice-action">Open review queue</a></p>{% endif %}
+      {% if user.is_authenticated and user.role == "Learner" %}<p><a href="/map/" class="secondary practice-action">Open learning map</a></p>{% endif %}
       <button id="sign-out" class="secondary" hidden>Sign out</button>
     </section>
     <div id="setup" class="setup" role="status" hidden></div>
@@ -70,14 +71,14 @@
       <section class="conversation-card" aria-labelledby="conversation-heading">
         <div class="conversation-top"><div><p class="eyebrow">YOUR AI PARTNER</p><h2 id="conversation-heading">The restaurant waiter</h2></div><span id="progress" class="progress">Ready to begin</span></div>
         <div id="messages" class="messages" aria-live="polite"><div class="empty"><span class="empty-symbol" aria-hidden="true">“</span><h3>A little practice goes a long way.</h3><p>Start the lesson. Listen to your conversation partner, then record your reply.</p></div></div>
-        <div class="reply-tools"><button id="repeat" class="secondary" disabled>Repeat slower</button><div id="time-playback" class="timing">Playback start · — / target ≤ 1 s</div></div>
+        <div class="reply-tools"><button id="repeat" class="secondary practice-action" type="button" disabled>Repeat slower</button><div id="time-playback" class="timing">Playback start · — / target ≤ 1 s</div></div>
         <div class="reply-tools">
-          <button id="hint" class="secondary" type="button" disabled>Hint</button>
+          <button id="hint" class="secondary practice-action" type="button" disabled>Hint</button>
           <label for="translation-language">Translate to</label>
           <select id="translation-language">
             {% for language in translation_languages %}<option>{{ language }}</option>{% endfor %}
           </select>
-          <button id="translate" class="secondary" type="button" disabled>Translate</button>
+          <button id="translate" class="secondary practice-action" type="button" disabled>Translate</button>
         </div>
         <p id="lesson-hint" class="reply-tools" role="status" hidden></p>
         <p id="lesson-help-status" class="reply-tools" role="status" hidden></p>
@@ -88,7 +89,7 @@
           <div class="meter" aria-hidden="true"><div id="meter-fill"></div></div>
           <div class="record-actions"><button id="record" class="primary" disabled>Record answer</button><button id="stop" class="danger" disabled>Stop recording</button><span id="record-duration">Up to 30 seconds</span><button id="retry-recognition" class="secondary" hidden>Retry this recording</button></div>
           <div class="row timing-row"><div id="time-transcription" class="timing">Recognition · — / target ≤ 5 s</div><div id="time-ai_reply" class="timing">AI response · — / target ≤ 5 s</div><div id="time-system_total" class="timing">System wait · — / target ≤ 11 s</div></div>
-          <button id="exit" class="text-button" disabled>Exit lesson</button>
+          <button id="exit" class="danger practice-action practice-exit" type="button" disabled>Exit lesson</button>
         </div>
       </section>
     </div>

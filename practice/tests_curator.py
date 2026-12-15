@@ -268,7 +268,7 @@ class CuratorOpeningLineTests(TestCase):
         self.assertEqual(res.status_code, 400)
         message = res.json()['error']['fields']['opening_line']
         self.assertIn('suitcase', message)
-        self.assertIn('heavy', message)
+        self.assertNotIn('heavy', message)
         self.assertNotIn('hello', message)  # shared beginner word, so it's fine
         self.assertEqual(Lesson.objects.count(), before)
         # adding the words to the vocabulary fixes it

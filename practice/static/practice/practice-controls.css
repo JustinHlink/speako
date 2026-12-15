@@ -1,0 +1,42 @@
+.practice-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.practice-navigation {
+  margin-left: auto;
+}
+
+.practice-flag {
+  margin: 8px 10px 0 0;
+}
+
+.practice-exit {
+  margin-top: 12px;
+  border: 1px solid #e6bdb4;
+}
+
+.practice-exit:hover:not(:disabled) {
+  background: #f3d6cf;
+}
+
+@media (max-width: 480px) {
+  .practice-header {
+    gap: 12px;
+  }
+
+  .practice-header .local-badge {
+    display: none;
+  }
+
+  .practice-exit {
+    width: 100%;
+  }
+}
