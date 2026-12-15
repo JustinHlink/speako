@@ -3,6 +3,7 @@ from unittest.mock import patch
 from django.test import TestCase
 
 from .models import Lesson, LessonAttempt, Turn, User
+from .providers import ProviderError
 
 
 class LessonHelpTests(TestCase):
@@ -52,9 +53,28 @@ class LessonHelpTests(TestCase):
         generate.assert_not_called()
 
     @patch('practice.providers.lesson_help')
-    def test_rejects_invalid_translation_language_and_out_of_scope_hint(self, generate):
+    def test_rejects_invalid_translation_language_and_uses_fallback_for_out_of_scope_hint(self, generate):
         self.assertEqual(self.ask('translate', language='Unknown').status_code, 400)
         generate.return_value = {'text': 'Magnificent.'}
         response = self.ask()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['text'], 'Could you say that again, please?')
+        self.assertEqual(generate.call_count, 2)
+        self.attempt.refresh_from_db()
+        self.assertEqual(self.attempt.pending_id, 'help-pending')
+        self.assertFalse(self.attempt.turns.exists())
+
+    @patch('practice.providers.lesson_help')
+    def test_accepts_quoted_hint_with_new_everyday_words_on_first_try(self, generate):
+        generate.return_value = {'text': '“Can I change my order, please?”'}
+        response = self.ask()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['text'], 'Can I change my order, please?')
+        generate.assert_called_once()
+
+    @patch('practice.providers.lesson_help', side_effect=ProviderError('Service unavailable.'))
+    def test_provider_failure_has_a_local_hint_but_translation_can_be_retried(self, generate):
+        self.assertEqual(self.ask().json()['text'], 'Could you say that again, please?')
+        response = self.ask('translate', language='French')
         self.assertEqual(response.status_code, 502)
-        self.assertEqual(response.json()['error']['code'], 'VOCABULARY_REJECTED')
+        self.assertEqual(response.json()['error']['code'], 'PROVIDER_ERROR')

@@ -3,7 +3,8 @@ globalThis.SpeakoFlags = {
   attach(host, turn, submit) {
     if (!Number.isSafeInteger(turn.id) || turn.id <= 0) return;
     const button = document.createElement('button');
-    button.className = 'text-button';
+    button.type = 'button';
+    button.className = 'secondary practice-action practice-flag';
     button.textContent = turn.flagged ? 'Flag submitted' : 'Flag this reply';
     button.disabled = !!turn.flagged;
     const timing = document.createElement('span');
