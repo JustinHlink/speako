@@ -27,7 +27,7 @@ Group 5 (SE-I I2-5) · CS-GY 6063 Software Engineering I, Section I2 · Prof. Dr
 | US-19 | A curator writes and publishes a lesson | Done | Sprint 5 | George Gideon Sale | [#24](https://github.com/JustinHlink/speako/pull/24), [#27](https://github.com/JustinHlink/speako/pull/27) |
 | US-20 | A curator test-runs a draft lesson against the AI | Done | Final | London Ho, Jingyi Liang | [#34](https://github.com/JustinHlink/speako/pull/34), [#32](https://github.com/JustinHlink/speako/pull/32) |
 | US-21 | Tests run on every pull request | Done | Sprint 4 | Bhuvan Hawargi | [#19](https://github.com/JustinHlink/speako/pull/19) |
-| US-22 | Whisper on Groq and Claude Haiku, with a one-step setup | Done | Sprint 4 | George Gideon Sale | Commits 7a20bc0 to 50fe8b3 on develop, released in [#20](https://github.com/JustinHlink/speako/pull/20) |
+| US-22 | Whisper on Groq and Claude Haiku, with a one-step setup | Done | Sprint 4 | George Gideon Sale | Commits 7a20bc0 to 186ebd3 on develop, released in [#20](https://github.com/JustinHlink/speako/pull/20) |
 | US-23 | A reviewer marks a reply Incorrect with a reason and a fix, and the learner sees the fix | Done | Sprint 5 | Bhuvan Hawargi, Jingyi Liang | [#25](https://github.com/JustinHlink/speako/pull/25), [#26](https://github.com/JustinHlink/speako/pull/26) |
 | US-24 | An optional opening line per lesson | Done | Final | George Gideon Sale | [#35](https://github.com/JustinHlink/speako/pull/35) |
 

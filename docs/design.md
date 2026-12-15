@@ -60,9 +60,9 @@ flowchart LR
 | Pages and API | `practice/lesson_test.py`, `practice/analytics.py` | Curator test conversations (US-20); completion and drop-off rates (US-03) |
 | Lesson rules | `practice/vocabulary.py`, `practice/lesson.py` | Allowed words (lesson words plus the shared beginner list), outside-word checks, summaries |
 | Lesson rules | `practice/scenarios.py`, `practice/progress.py` | Each lesson's role and opening line; each learner's map status and retake scores |
-| AI boundary | `practice/providers.py` | One place that picks the speech and reply services and applies the $10 usage guard |
+| AI boundary | `practice/providers.py` | One place that picks the speech and reply services |
 | AI boundary | `practice/groq_stt.py`, `practice/transcriber.py` | Whisper on Groq; local Whisper as the laptop backup |
-| AI boundary | `practice/claude.py`, `practice/gemini.py` | Claude Haiku replies; Gemini, kept as an optional setting and off by default |
+| AI boundary | `practice/claude.py`, `practice/gemini.py` | Claude Haiku replies, through the $10 usage guard in `gemini.py`; Gemini replies, an optional setting that is off by default |
 | Data | `practice/models.py`, `practice/migrations/` | 11 models; migrations also seed the two lessons and the word lists |
 | Settings and routes | `speako/settings.py`, `speako/urls.py` | Reads `.env`; maps every page and API route |
 
@@ -78,7 +78,7 @@ flowchart LR
 
 - `require_role` returns 401 when signed out and 403 for the wrong role. A learner can only open their own attempts.
 - `LessonAttempt.busy` blocks a second request on the same attempt with 409, so a double click never makes two paid calls.
-- Every AI call reserves its cost in `ApiUsage` first. Calls stop at the $10 project cap, with no paid fallback.
+- Every Claude call reserves its cost in `ApiUsage` first and stops at the $10 project cap, with no paid fallback. Groq speech calls are not counted.
 - API keys live only in `.env` locally or in Render's settings. The tests blank every key.
 
 ## Data model
@@ -137,7 +137,7 @@ All routes are in `speako/urls.py`. Five pages serve HTML; every other route is 
 | GET | `/api/flag/list/` | Reviewer | Flags to review (US-13) |
 | POST | `/api/flag/review/` | Reviewer | Mark Acceptable, or Incorrect with a reason and fixed reply (US-23) |
 | GET, POST | `/api/curator/lessons/` | Curator | List lessons; create a draft (US-19) |
-| GET, PATCH | `/api/curator/lessons/<id>/` | Curator | Read or edit a draft, including its opening line (US-24) |
+| GET, PATCH | `/api/curator/lessons/<id>/` | Curator | GET lists the reviewer corrections for this lesson (US-23); PATCH edits a draft, including its opening line (US-24) |
 | GET, POST | `/api/curator/lessons/<id>/test/` | Curator | Read the last test report; run a test of up to six lines (US-20) |
 | POST | `/api/curator/lessons/<id>/test/review/` | Curator | Mark an off-topic test turn Pass or Fail |
 | POST | `/api/curator/lessons/<id>/publish/` | Curator | Publish, blocked while the last test has problems |
@@ -157,7 +157,7 @@ Each choice below traded a feature or a cost for a simpler app that five people 
 | The browser's own voice reads replies, and Repeat slower plays at 0.75 speed | No extra API call or cost per replay | The voice depends on the learner's browser and system |
 | Lesson test capped at six lines | Each line is one AI call in a single request, and the server stops at 60 s | A long lesson only gets its first six turns tested |
 | Analytics computed from existing attempts | No new table or migration for US-03 | Rates are worked out on each page load |
-| A $10 usage guard | The hard cost ceiling asked for in the idea review | Calls stop at the cap, with no paid fallback |
+| A $10 usage guard | The hard cost ceiling asked for in the idea review | Claude calls stop at the cap, with no paid fallback |
 
 ## Testing
 

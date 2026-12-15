@@ -222,7 +222,7 @@ commit linked in the submission document. New work goes
 through develop; tested submission changes are merged into main.
 Do not move an existing submission tag. A new checkout needs the setup above
 and a private local .env. This tag has the same app code as the Final Demo on December 9 (tag
-`submission-final-2026-12-08`). It adds the design document, the final backlog, and the team in this README, and removed three unused files.
+`submission-final-2026-12-08`). It adds the design document, the final backlog, and the team in this README, and removes three unused files.
 
 The app runs on localhost, and the final build also runs at https://speako-fnjq.onrender.com.
 An instructor can follow sections 1 to 3 on their computer. A Claude API key is
