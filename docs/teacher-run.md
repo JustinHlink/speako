@@ -1,8 +1,8 @@
 # Speako: instructor demo setup
 
-Submission version: **submission-final-2026-12-08**
+Submission version: **submission-final-2026-12-08-r2**
 
-Speako runs on your own computer. The GitHub page holds the source code, not a hosted app. This tag holds the tested final version. Since Sprint 4 it adds the learning map, the curator page (write, test and publish lessons, with lesson analytics), Hint and Translate during a lesson, reviewer corrections that the learner and curator see, and a score comparison when a learner finishes a lesson again. Earlier submission tags stay unchanged.
+Speako runs on your own computer, and the final build also runs at https://speako-fnjq.onrender.com. The GitHub page holds the source code. This tag holds the tested final version. Since Sprint 4 it adds the learning map, the curator page (write, test and publish lessons, with lesson analytics), Hint and Translate during a lesson, reviewer corrections that the learner and curator see, and a score comparison when a learner finishes a lesson again. Earlier submission tags stay unchanged.
 
 ## 1. Requirements
 
@@ -14,12 +14,12 @@ Speako runs on your own computer. The GitHub page holds the source code, not a h
 
 ## 2. Download this version
 
-**Without Git:** download the [submission ZIP file](https://github.com/JustinHlink/speako/archive/refs/tags/submission-final-2026-12-08.zip) and extract it. Open the folder that contains `manage.py`, `setup.bat` and `setup.sh`.
+**Without Git:** download the [submission ZIP file](https://github.com/JustinHlink/speako/archive/refs/tags/submission-final-2026-12-0-r2.zip) and extract it. Open the folder that contains `manage.py`, `setup.bat` and `setup.sh`.
 
 **With Git:**
 
 ```text
-git clone --branch submission-final-2026-12-08 https://github.com/JustinHlink/speako.git speako-demo
+git clone --branch submission-final-2026-12-08-r2 https://github.com/JustinHlink/speako.git speako-demo
 cd speako-demo
 ```
 
