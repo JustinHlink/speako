@@ -4,11 +4,11 @@ Group 5 (SE-I I2-5) · CS-GY 6063 Software Engineering I, Section I2 · Prof. Dr
 
 Team: London Ho, Jingyi Liang, Bhuvan Hawargi, George Gideon Sale, Dehan Wang
 
-Live app: https://speako-fnjq.onrender.com (after 15 idle minutes, the first visit takes about a minute)
-Final release: https://github.com/JustinHlink/speako/releases/tag/submission-final-2026-12-08-r2
-Final slides: https://docs.google.com/presentation/d/1UTZrjtAvn0D5G_a8OWToC-I-iHtupyo2j3irY9jOTKw/edit?usp=sharing
-Design document: [docs/design.md](docs/design.md) · Final backlog: [docs/backlog.md](docs/backlog.md)
-AI use: ChatGPT6 used for spelling & grammar for Sprint documents and requirement analysis.
+- Live app: https://speako-fnjq.onrender.com (after 15 idle minutes, the first visit takes about a minute)
+- Final release: https://github.com/JustinHlink/speako/releases/tag/submission-final-2026-12-08-r2
+- Final slides: https://docs.google.com/presentation/d/1UTZrjtAvn0D5G_a8OWToC-I-iHtupyo2j3irY9jOTKw/edit?usp=sharing
+- Design document: [docs/design.md](docs/design.md) · Final backlog: [docs/backlog.md](docs/backlog.md)
+- AI use: ChatGPT6 used for spelling & grammar for Sprint documents and requirement analysis.
 
 **For instructors:** start with the [step-by-step demo guide](docs/teacher-run.md): download, Windows/macOS setup, API configuration, login credentials and the complete walkthrough.
 

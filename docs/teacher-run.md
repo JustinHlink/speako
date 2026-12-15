@@ -14,7 +14,7 @@ Speako runs on your own computer, and the final build also runs at https://speak
 
 ## 2. Download this version
 
-**Without Git:** download the [submission ZIP file](https://github.com/JustinHlink/speako/archive/refs/tags/submission-final-2026-12-0-r2.zip) and extract it. Open the folder that contains `manage.py`, `setup.bat` and `setup.sh`.
+**Without Git:** download the [submission ZIP file](https://github.com/JustinHlink/speako/archive/refs/tags/submission-final-2026-12-08-r2.zip) and extract it. Open the folder that contains `manage.py`, `setup.bat` and `setup.sh`.
 
 **With Git:**
 
