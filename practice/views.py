@@ -436,9 +436,12 @@ CLARIFICATION_HINT = 'Could you say that again, please?'
 
 
 def hint_text(text):
-    if isinstance(text, str):
-        return text.strip().strip('"“”').strip()
-    return ''
+    if not isinstance(text, str):
+        return ''
+    text = text.strip()
+    if len(text) >= 2 and (text[0], text[-1]) in (('"', '"'), ('“', '”'), ("'", "'"), ('‘', '’')):
+        return text[1:-1].strip()
+    return text
 
 
 @require_POST
@@ -472,8 +475,8 @@ def request_lesson_help(request):
         for _ in range(2):
             try:
                 result = providers.lesson_help(action, parts, instructions, HELP_SCHEMA)
-            except providers.ProviderError:
-                break
+            except providers.ProviderError as exc:
+                return error(502, 'PROVIDER_ERROR', str(exc))
             output = hint_text(result.get('text') if isinstance(result, dict) else None)
             tokens = set(words(output))
             rejected = tokens - allowed_words
@@ -482,8 +485,10 @@ def request_lesson_help(request):
             instructions += ' Check every word and return only a shorter, plain answer.'
             if rejected:
                 instructions += f' Avoid these words: {", ".join(sorted(rejected))}.'
+        if not rejected:
+            return error(502, 'INVALID_OUTPUT', 'Help was unavailable. Try again.')
         if set(words(CLARIFICATION_HINT)) <= allowed_words:
-            return JsonResponse({'text': CLARIFICATION_HINT, 'usage': providers.usage()})
+            return JsonResponse({'text': CLARIFICATION_HINT, 'fallback': True, 'usage': providers.usage()})
         return error(502, 'VOCABULARY_REJECTED', 'A hint within this lesson’s vocabulary was unavailable. Try again.')
 
     instructions += f' Translate the partner line into {language}. Do not answer or explain it.'

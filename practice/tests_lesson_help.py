@@ -26,6 +26,7 @@ class LessonHelpTests(TestCase):
         response = self.ask()
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()['text'], 'Water, please.')
+        self.assertFalse(response.json().get('fallback', False))
         self.assertEqual(generate.call_count, 2)
         self.attempt.refresh_from_db()
         self.assertEqual(self.attempt.pending_id, 'help-pending')
@@ -59,6 +60,7 @@ class LessonHelpTests(TestCase):
         response = self.ask()
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()['text'], 'Could you say that again, please?')
+        self.assertIs(response.json()['fallback'], True)
         self.assertEqual(generate.call_count, 2)
         self.attempt.refresh_from_db()
         self.assertEqual(self.attempt.pending_id, 'help-pending')
@@ -66,15 +68,41 @@ class LessonHelpTests(TestCase):
 
     @patch('practice.providers.lesson_help')
     def test_accepts_quoted_hint_with_new_everyday_words_on_first_try(self, generate):
-        generate.return_value = {'text': '“Can I change my order, please?”'}
-        response = self.ask()
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()['text'], 'Can I change my order, please?')
-        generate.assert_called_once()
+        for left, right in (('“', '”'), ('‘', '’'), ('"', '"'), ("'", "'")):
+            with self.subTest(left=left, right=right):
+                generate.reset_mock()
+                generate.return_value = {'text': f'{left}I’d like to change my order, please.{right}'}
+                response = self.ask()
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json()['text'], 'I’d like to change my order, please.')
+                generate.assert_called_once()
 
-    @patch('practice.providers.lesson_help', side_effect=ProviderError('Service unavailable.'))
-    def test_provider_failure_has_a_local_hint_but_translation_can_be_retried(self, generate):
-        self.assertEqual(self.ask().json()['text'], 'Could you say that again, please?')
-        response = self.ask('translate', language='French')
+    @patch('practice.providers.lesson_help')
+    def test_provider_failure_is_reported_without_a_fallback(self, generate):
+        for action in ('hint', 'translate'):
+            with self.subTest(action=action):
+                generate.reset_mock()
+                generate.side_effect = ProviderError('Service unavailable.')
+                response = self.ask(action, language='French')
+                self.assertEqual(response.status_code, 502)
+                self.assertEqual(response.json()['error']['code'], 'PROVIDER_ERROR')
+                self.assertEqual(response.json()['error']['message'], 'Service unavailable.')
+                self.assertNotIn('fallback', response.json())
+                generate.assert_called_once()
+
+    @patch('practice.providers.lesson_help')
+    def test_usage_guard_is_reported_when_hint_rewrite_fails(self, generate):
+        generate.side_effect = [{'text': 'Magnificent.'}, ProviderError('Project budget reached.')]
+        response = self.ask()
         self.assertEqual(response.status_code, 502)
-        self.assertEqual(response.json()['error']['code'], 'PROVIDER_ERROR')
+        self.assertEqual(response.json()['error'], {
+            'code': 'PROVIDER_ERROR', 'message': 'Project budget reached.',
+        })
+        self.assertEqual(generate.call_count, 2)
+
+    @patch('practice.providers.lesson_help', return_value={'text': ''})
+    def test_empty_hint_does_not_use_vocabulary_fallback(self, generate):
+        response = self.ask()
+        self.assertEqual(response.status_code, 502)
+        self.assertEqual(response.json()['error']['code'], 'INVALID_OUTPUT')
+        self.assertEqual(generate.call_count, 2)

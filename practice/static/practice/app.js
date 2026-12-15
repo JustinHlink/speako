@@ -148,8 +148,10 @@ function render() {
 function renderLessonHelp() {
   const turnNumber = session?.turns.at(-1)?.number ?? 0;
   if (lessonHelp?.attemptId !== session?.id || lessonHelp?.turnNumber !== turnNumber) lessonHelp = null;
-  $('lesson-hint').hidden = !lessonHelp?.hint;
-  $('lesson-hint').textContent = lessonHelp?.hint ? `Try saying: ${lessonHelp.hint}` : '';
+  const hint = lessonHelp?.hint;
+  const hintLabel = hint?.fallback ? 'AI hint unavailable. You can ask: ' : 'Try saying: ';
+  $('lesson-hint').hidden = !hint;
+  $('lesson-hint').textContent = hint ? hintLabel + hint.text : '';
   renderedTranslation?.remove();
   renderedTranslation = null;
   const language = $('translation-language').value;
@@ -180,7 +182,7 @@ async function askForHelp(action) {
     });
     lessonHelp ??= {attemptId, turnNumber, translations: new Map()};
     if (action === 'hint') {
-      lessonHelp.hint = result.text;
+      lessonHelp.hint = {text: result.text, fallback: result.fallback === true};
     } else {
       lessonHelp.translations.set(language, result.text);
     }

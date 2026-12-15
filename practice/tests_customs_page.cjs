@@ -23,7 +23,7 @@ function element() {
   };
 }
 
-async function loadPage(attempt, mapMode = 'network') {
+async function loadPage(attempt, mapMode = 'network', hintResponse = {text: 'Yes, please.'}) {
   const elements = {};
   const requests = [];
   const spoken = [];
@@ -61,7 +61,8 @@ async function loadPage(attempt, mapMode = 'network') {
       if (url === '/api/lesson-help/') {
         const {action, language, turn_number} = JSON.parse(options.body);
         assert.equal(turn_number, 2);
-        const text = action === 'hint' ? 'Yes, please.' : language === 'Arabic' ? 'هل تريد الشاي الساخن؟' : '¿Quieres té caliente?';
+        if (action === 'hint') return {ok:true,json:async()=>hintResponse};
+        const text = language === 'Arabic' ? 'هل تريد الشاي الساخن؟' : '¿Quieres té caliente?';
         return {ok:true,json:async()=>({text})};
       }
       return {ok:true,json:async()=>status};
@@ -111,6 +112,13 @@ async function loadPage(attempt, mapMode = 'network') {
  assert.equal(page.requests.filter(url => url === '/api/lesson-help/').length, 3);
  assert.equal(page.session().turns.length, 2);
  assert.equal(page.elements.record.disabled,false);
+ const fallback = await loadPage({...ATTEMPT, pending: null}, 'ok', {
+    text: 'Could you say that again, please?', fallback: true,
+ });
+ await fallback.elements.hint.onclick();
+ assert.equal(fallback.elements['lesson-hint'].textContent,
+              'AI hint unavailable. You can ask: Could you say that again, please?');
+ assert.equal(fallback.session().turns.length, 2);
  const unstarted = await loadPage(null, 'ok');
  assert.equal(unstarted.elements.hint.disabled,true);
  assert.equal(unstarted.elements.translate.disabled,true);
