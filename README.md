@@ -1,5 +1,15 @@
 # Speako
 
+Group 5 (SE-I I2-5) · CS-GY 6063 Software Engineering I, Section I2 · Prof. Dr. Raz Saremi
+
+Team: London Ho, Jingyi Liang, Bhuvan Hawargi, George Gideon Sale, Dehan Wang
+
+Live app: https://speako-fnjq.onrender.com (after 15 idle minutes, the first visit takes about a minute)
+Final release: https://github.com/JustinHlink/speako/releases/tag/submission-final-2026-12-08-r2
+Final slides: https://docs.google.com/presentation/d/1UTZrjtAvn0D5G_a8OWToC-I-iHtupyo2j3irY9jOTKw/edit?usp=sharing
+Design document: [docs/design.md](docs/design.md) · Final backlog: [docs/backlog.md](docs/backlog.md)
+AI use: ChatGPT6 used for spelling & grammar for Sprint documents and requirement analysis.
+
 **For instructors:** start with the [step-by-step demo guide](docs/teacher-run.md): download, Windows/macOS setup, API configuration, login credentials and the complete walkthrough.
 
 **Local demo login:** `learner1` / `SpeakoDemo2026!` after the setup below. Use `learner2` with the same password for account isolation, `reviewer1` for the reviewer page, and `curator1` for the curator page.
@@ -183,7 +193,7 @@ above; the Conda scripts have been reviewed but not executed on this computer.
 
 - `practice/`: the app (models, views, the progress rule in `progress.py`, the provider boundary in `providers.py`, the Groq speech client in `groq_stt.py`, the local speech model in `transcriber.py`, the Claude client in `claude.py`, the Gemini client, the vocabulary check), its templates, static files and tests
 - `speako/`: Django settings and URLs
-- `docs/`: the test plan and notes from the October prototype
+- `docs/`: the design document (`design.md`), the final backlog (`backlog.md`), the instructor run guide (`teacher-run.md`), the test plan and sprint notes
 - `setup.bat`, `setup.ps1`, `setup.sh`, `setup_local.py`: the one-step setup
 - `start.bat`, `start.ps1`, `start.sh`: start the app
 - `render.yaml`, `.python-version`: the setup for a hosted copy (see [Hosting on Render](#hosting-on-render))
@@ -207,13 +217,14 @@ For a lasting copy, use a paid plan with a persistent disk or a hosted database.
 
 ## Submission and demo version
 
-For assessment, use the fixed tag `submission-final-2026-12-08`, or the exact
+For assessment, use the fixed tag `submission-final-2026-12-08-r2`, or the exact
 commit linked in the submission document. New work goes
 through develop; tested submission changes are merged into main.
 Do not move an existing submission tag. A new checkout needs the setup above
-and a private local .env.
+and a private local .env. This tag has the same app code as the Final Demo on December 9 (tag
+`submission-final-2026-12-08`). It adds the design document, the final backlog, and the team in this README, and removed three unused files.
 
-The app runs on localhost; a GitHub URL is source code, not a hosted website.
+The app runs on localhost, and the final build also runs at https://speako-fnjq.onrender.com.
 An instructor can follow sections 1 to 3 on their computer. A Claude API key is
 required for live replies. No API key is included in submission files. Use the
 instructor's own key or arrange authorized access privately. Do not copy the old
